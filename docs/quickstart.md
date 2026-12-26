@@ -15,14 +15,24 @@ The bootstrapper asks for Administrator rights once (click **Yes** in the Window
 
 In the menu:
 
-- **Step 1 — Pick your AI agent:** tick Codex, Claude Code, Freebuff, Copilot or Antigravity. Codex and Claude Code are ticked by default. Press **Enter**.
+- **Step 1 — Pick your AI agent:** tick Codex, Claude Code, Freebuff, Copilot or Antigravity. Codex and Claude Code are ticked by default. For Freebuff only, untick those two and tick **Freebuff**. Press **Enter**.
 - **Step 2 — Make it yours:**
   - **Brain:** Obsidian vault (`YapVault`) is selected by default; Yap installs Obsidian when missing and registers the vault. You can switch to a simple folder (`YapBrain`) or none with the arrow keys.
   - **Passwords:** On installs free Bitwarden if you have no password manager, or uses your existing one (Bitwarden, 1Password, KeePassXC). Yap never saves passwords in the Brain.
   - **Voice tips:** shows the Win+H steps at the end.
 - **Step 3 — About you:** your name, what you do, and what you want help with. Yap writes this to `Rules/About me.md` and `BRAIN_CONTEXT.md` so every agent knows you. Any field can be left empty.
 - **Installing:** Yap installs the chosen agent apps (`npm install -g @openai/codex`, `npm install -g @anthropic-ai/claude-code`, `npm install -g freebuff`), Node.js (winget) and Obsidian (winget) when needed, then rules, 13 skills, Brain files and checkpoints.
-- **Ready:** the screen shows which agents are signed in. Pick **Sign in and start Codex now** or **Sign in and start Claude Code now**. A browser opens for sign-in (Google, Microsoft or email). After sign-in the agent starts in the same window. Press **Win+H**, talk, and press **Enter** to send.
+- **Ready:** the screen shows which agents are signed in. Pick **Sign in and start Codex now**, **Sign in and start Claude Code now**, or **Start Freebuff now**. Codex and Claude Code open a browser for sign-in (Google, Microsoft or email). After sign-in the agent starts in the same window. Press **Win+H**, talk, and press **Enter** to send. On Linux/macOS, type your message and press Enter.
+
+## One-line install (Ubuntu / Linux / macOS)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/arbhlabs/yap/main/bootstrap.sh | bash
+```
+
+On Ubuntu/Linux, the bootstrapper uses `apt-get` (or dnf/pacman/zypper) once to install Python 3.10+, Node.js and git when they are missing. On macOS it uses Homebrew when it is installed. It downloads Yap to `~/.local/share/yap/app`, puts the `yap` command in `~/.local/bin`, and opens the same terminal setup menu. Pick **Freebuff** (or Codex / Claude Code), then your Brain folder. Freebuff on Linux is the terminal app (`freebuff`); Yap installs it with npm and writes its rules, shared skills and Brain.
+
+Open a new terminal after setup and type `yap` to open the menu again.
 
 ## How memory works
 
@@ -52,9 +62,14 @@ Requirements: Python 3.10+ and at least one supported client. Obsidian is option
 ```
 
 ```bash
-# macOS / Linux: rules, skills and Brain only
-./install.sh --dry-run --clients codex,claude --brain markdown
-./install.sh --clients codex,claude --brain markdown
+# macOS / Linux from a clone: the terminal menu
+tar -xzf yap-v1.2.0.zip && cd yap-1.2.0
+./bootstrap.sh --no-launch
+python3 scripts/yap_tui.py
+
+# macOS / Linux: rules, skills and Brain only (no app installs)
+./install.sh --dry-run --clients codex,claude,freebuff --brain markdown
+./install.sh --clients codex,claude,freebuff --brain markdown
 python3 scripts/doctor.py
 ```
 
@@ -96,4 +111,4 @@ After installing, open a **new** PowerShell window so the new `yap` command is o
 
 ## Freebuff Desktop / CLI
 
-See [freebuff.md](freebuff.md) for `~/.AGENTS.md` rules, `.agents/skills` discovery, the Desktop project-instructions toggle, model selection, and checkpoint/resume where hooks are unsupported.
+See [freebuff.md](freebuff.md) for `~/.AGENTS.md` rules, `.agents/skills` discovery, the Desktop project-instructions toggle, model selection, Linux CLI setup, and checkpoint/resume where hooks are unsupported.

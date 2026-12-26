@@ -2,18 +2,37 @@
 
 **One command. Then just yap.**
 
-![Yap setup menu in a Windows terminal](docs/assets/yap-hero.svg)
+![Yap setup menu](docs/assets/yap-hero.svg)
 
 [![CI](https://github.com/arbhlabs/yap/actions/workflows/ci.yml/badge.svg)](https://github.com/arbhlabs/yap/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/arbhlabs/yap?color=f97316)](https://github.com/arbhlabs/yap/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-f59e0b)](LICENSE)
 [![Windows 10 / 11](https://img.shields.io/badge/Windows-10%20%7C%2011-1e293b)](#quick-start-windows)
+[![Ubuntu / Linux](https://img.shields.io/badge/Linux-Ubuntu-E95420)](#quick-start-ubuntu--linux--macos)
+[![macOS](https://img.shields.io/badge/macOS-13%2B-111827)](#quick-start-ubuntu--linux--macos)
 
-Yap sets up an AI agent on your Windows PC — **Codex**, **Claude Code**, or both — in one command.
-It asks your name and your work once, so the agent **remembers you**. It sets up your Brain folder (Obsidian if you use it), helps you sign in, and then you press **Win+H** and talk.
+Yap sets up an AI coding agent you can talk to — **Codex**, **Claude Code**, or **Freebuff** — in one command.
+It asks your name and your work once, so the agent **remembers you**. It sets up your Brain folder, shared skills, safe rules and checkpoints, helps you sign in, and then you just start talking.
 No coding, no config files, no setup skills needed.
 
-> **New in v1.1.2:** every agent opens your Brain on the first message of a new chat, before it replies. You do not need to tell it to read your Brain. See the [changelog](CHANGELOG.md).
+> **New in v1.2.0:** a one-line installer for Ubuntu/Linux and macOS, Freebuff setup on Linux, and this README with videos. See the [changelog](CHANGELOG.md).
+
+---
+
+## See it in action
+
+<table>
+<tr>
+<td width="50%">
+<img src="docs/assets/yap-demo.gif" alt="Yap launch reel" width="300">
+<br><a href="docs/assets/yap-demo.mp4">Watch the launch reel with sound (31 s)</a>
+</td>
+<td width="50%">
+<img src="docs/assets/yap-save-point.gif" alt="Yap save point reel" width="300">
+<br><a href="docs/assets/yap-save-point.mp4">Watch the save point video with sound (24 s)</a>
+</td>
+</tr>
+</table>
 
 ---
 
@@ -28,21 +47,61 @@ irm https://raw.githubusercontent.com/arbhlabs/yap/main/bootstrap.ps1 | iex
 
 3. Windows asks **"Do you want to allow this app to make changes?"** Click **Yes**.
    Yap needs Administrator rights once to install tools. It makes no other system changes.
-4. A dark menu opens. Keep **Codex** and **Claude Code** ticked (or pick just one) and press **Enter**.
+4. A dark menu opens. Keep **Codex** and **Claude Code** ticked, or pick **Freebuff** (or more than one), and press **Enter**.
 5. On the next screen, keep **Brain: Obsidian vault** (Yap installs Obsidian if you do not have it), password help and voice tips, then press **Enter**.
 6. Tell Yap about you: your name, what you do, and what you want help with. Press **Enter** through the fields. (You can leave any field empty.)
 7. Yap installs everything. Wait a few minutes the first time.
-8. On the last screen, pick **Sign in and start Codex now** or **Sign in and start Claude Code now** and press **Enter**.
-9. A **browser window opens for sign-in**. Use Google, Microsoft, or email. Finish there, then come back to the PowerShell window.
+8. On the last screen, pick your agent (for example **Start Freebuff now**) and press **Enter**.
+9. If the agent asks you to sign in, a **browser window opens**. Finish there, then come back to the PowerShell window.
 10. Inside the agent, press **Win+H**, say what you want, and press **Enter** to send.
 
 That's it. From then on, type `yap` in any PowerShell window to open the menu again.
 
 > **No microphone?** You can type your message and press Enter. Voice is a shortcut, not a requirement.
 
+---
+
+## Quick start (Ubuntu / Linux / macOS)
+
+1. Open a terminal.
+2. Copy this line, paste it, and press **Enter**:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/arbhlabs/yap/main/bootstrap.sh | bash
+```
+
+3. If Ubuntu asks for your password, type it and press **Enter**. Yap uses this once to install **Python**, **Node.js** and **git** when they are missing.
+4. A dark menu opens. Untick Codex/Claude Code if you only want **Freebuff**, or pick the agents you want, and press **Enter**.
+5. Keep **Brain: simple folder** (or **Obsidian vault** if you use Obsidian), then press **Enter**.
+6. Tell Yap about you: your name, what you do, and what you want help with. Press **Enter** through the fields. (You can leave any field empty.)
+7. Yap installs the agents, rules, shared skills and your Brain folder.
+8. On the last screen, pick **Start Freebuff now** (or your agent) and press **Enter**.
+9. On first start, Freebuff asks you to sign in. Follow the link or prompt it shows.
+10. Type your message and press **Enter**. On Ubuntu, voice is not built in the same way as Windows: type your message, or turn on your desktop's dictation shortcut.
+
+That's it. Open a new terminal and type `yap` to open the menu again.
+
+**What "Freebuff on Linux" means here:** Yap installs the **Freebuff terminal app** (`freebuff`, from npm) and sets up its rules at `~/.AGENTS.md`, shared skills at `~/.agents/skills/`, your Brain folder, and checkpoint commands. Freebuff Desktop is a separate app; on Ubuntu you use Freebuff in the terminal.
+
+> **macOS:** the same command works. Yap uses Homebrew for missing tools when it is installed. Type your message or use macOS dictation (press the microphone key or Fn twice, depending on your settings).
+
+> **No microphone?** You can always type your message and press Enter. Voice is a shortcut, not a requirement.
+
+---
+
+## Install with your AI agent (Windows, macOS or Linux)
+
+Already have an agent with terminal access? Paste this prompt into it instead of using the one-liner. It also works for a beginner whose agent is already running on a fresh Ubuntu laptop:
+
+```text
+Install Yap from https://github.com/arbhlabs/yap for my current environment. Detect my OS and my already-installed agent. On Windows, use the official one-liner (irm https://raw.githubusercontent.com/arbhlabs/yap/main/bootstrap.ps1 | iex). On macOS or Linux, use the official one-liner (curl -fsSL https://raw.githubusercontent.com/arbhlabs/yap/main/bootstrap.sh | bash). If the one-liner cannot run, clone the repository to a persistent local folder and use bootstrap.ps1 on Windows or bootstrap.sh on macOS/Linux, or run the repository's installer with the right options. Keep my existing files and settings. Preview with dry-run first where possible. Install with Freebuff (or the clients I choose) and a Brain folder: use Obsidian if I already use it, otherwise a Markdown Brain. Run the repository's doctor check and report what actually installed. If my system or agent is unsupported, explain that clearly and use only the portable rules and skills if they are compatible, preserving my existing configuration. Do not change models, expose secrets, or overwrite unrelated settings.
+```
+
+---
+
 ## Your agent knows you
 
-On first run Yap asks three short questions and saves the answers on your PC in the Brain folder:
+On first run Yap asks three short questions and saves the answers on your computer in the Brain folder:
 
 - `Rules/About me.md` — your name, work, what you want help with, your agents, your password manager.
 - `BRAIN_CONTEXT.md` — a short summary your agent reads on the first message of every chat.
@@ -54,14 +113,45 @@ Every agent gets one strong rule: on the first message of every new chat, before
 
 **To change what the agent knows:** open `YapBrain` (or `YapVault` in Obsidian) and edit `Rules/About me.md`. Changes apply to the next chat.
 
+---
+
+## Freebuff setup from Yap
+
+Yap supports Freebuff on **Windows and Linux** (and macOS), using the Freebuff terminal app from npm. You can pick Freebuff alone or next to Codex and Claude Code in the setup menu.
+
+What Yap sets up for **Freebuff**:
+
+- **Rules** at `~/.AGENTS.md` — the first-message Brain rule, concise replies, verify-before-done, no secrets in the Brain, and checkpoint steps. Existing text is kept between markers.
+- **Shared lazy skills** at `~/.agents/skills/` — Codex and Freebuff use the same folder. Agents load only the skill a task needs.
+- **Checkpoint save and restore** with `scripts/checkpoint.py` — save a short note before `/compact`, handoff or the end of a session; restore it once when the next chat continues the task.
+- **Brain first** — every new chat opens your Brain before replying.
+
+Freebuff limits that Yap cannot change:
+
+- Yap does **not** write a fake auto-compact key. Freebuff has no documented user key for a 180K auto-compact threshold and compacts near 80% of the selected model's context window.
+- Freebuff SDK hooks are not supported, so Yap installs **no hooks** for Freebuff. Checkpoints are a rule and an agent action.
+- On **Freebuff Desktop**, project instructions are off by default. Turn them on in Desktop settings if you want a project's own `AGENTS.md` to apply.
+
+Details: [docs/freebuff.md](docs/freebuff.md).
+
+---
+
 ## Signing in
 
-You need a **ChatGPT account** for Codex or a **Claude account** for Claude Code (Claude Pro, Max, Team or Console). Both open a browser window and both accept **Google sign-in** on their sign-in pages.
+You need an account for the agent you pick:
 
-- **Browser does not open:** copy the link from PowerShell into your browser.
-- **The browser shows a code instead of returning:** paste the code into PowerShell.
+- **Freebuff:** start `freebuff` (or pick **Start Freebuff now** in Yap) and follow its sign-in prompt. Freebuff manages its own login.
+- **Codex:** a **ChatGPT account** (OpenAI). Sign in at `codex login`, or from Yap.
+- **Claude Code:** a **Claude account** (Claude Pro, Max, Team or Console). Sign in at `claude auth login`, or from Yap.
+
+Both Codex and Claude Code open a browser window and accept **Google sign-in**.
+
+- **Browser does not open:** copy the link from the terminal into your browser.
+- **The browser shows a code instead of returning:** paste the code into the terminal.
 - **Try again later:** type `yap signin codex` or `yap signin claude`.
 - **Still stuck:** `codex login --device-auth` signs in with a link and a one-time code on your phone.
+
+---
 
 ## What to say first
 
@@ -75,31 +165,39 @@ Talk to your agent the way you would brief a new engineer. Give it the details y
 | Fix a macro | "Write a SolidWorks macro that exports every open drawing to PDF in one folder." |
 | Understand an error | "Explain this error message and tell me how to fix it: …" |
 | Think it through | "Ask me five questions about this problem before you suggest a solution." |
+| Continue yesterday's work | "Read my Brain and tell me where we stopped. Then continue with the next step." |
 
 **Tip:** Paste drawing notes, dimensions, or error text. The agent cannot see your screen unless you show it or describe it.
 
+---
+
 ## Which agent should I pick?
 
-| Agent | Best for | Cost feel |
+| Agent | Best for | Notes |
 |---|---|---|
+| **Freebuff** | A terminal agent with desktop and terminal options; good first choice if you want one agent | Installed from npm as `freebuff`; Yap sets its rules and shared skills |
 | **Codex** (OpenAI) | Quick edits, macros, everyday questions, fast drafts | Fast and budget friendly |
 | **Claude Code** (Anthropic) | Careful engineering analysis, long documents, risk files, research | Stronger on hard problems |
 
-Yap ticks **both** by default. Try each one on a real task and use the one you like. You can change the selection any time with `yap`.
+Yap ticks **Codex** and **Claude Code** by default on a fresh machine. Untick them and tick **Freebuff** if you want Freebuff only. You can change the selection any time with `yap`.
+
+---
 
 ## What Yap sets up
 
-- **The agent app itself** — installs Codex and/or Claude Code (and Freebuff if selected), including Node.js when needed.
+- **The agent app itself** — installs Codex, Claude Code, and/or Freebuff with npm, installing Node.js when needed.
 - **A shared rulebook** — every agent gets the same short rules: read your Brain before its first reply, stay concise, check its own work, never store secrets, and stop instead of retrying a failing approach forever.
 - **13 reusable skills** — planning, debugging, code review, design, verification, checkpoints and more. Agents load only the skill a task needs.
 - **A Brain folder** — a plain folder of notes (`YapBrain`, or `YapVault` if you use Obsidian). Yap fills in `Rules/About me.md` during setup. Your agent reads the Brain on the first message of every chat, before it replies, so your projects, rules and decisions carry over without being told.
-- **Obsidian, ready to open** — if you pick the Obsidian option, Yap installs Obsidian when missing, creates `YapVault`, and adds it to Obsidian's vault list. The ready screen has an **Open my Brain in Obsidian** choice.
-- **Password help (optional)** — Yap never saves passwords in the Brain. If you keep the Password helper on, Yap uses your existing password manager (Bitwarden, 1Password or KeePassXC) or installs free **Bitwarden**, and writes safe password steps to `Playbooks/Passwords.md`.
-- **Sign-in help** — the ready screen checks whether each agent is signed in and walks you through the browser sign-in (Google, Microsoft or email).
+- **Obsidian, ready to open** — on Windows, if you pick the Obsidian option, Yap installs Obsidian when missing, creates `YapVault`, and adds it to Obsidian's vault list. On Linux/macOS, Yap creates `YapVault` and registers it when Obsidian is installed, or you can use a simple Markdown Brain.
+- **Password help (optional)** — Yap never saves passwords in the Brain. If you keep the Password helper on, Yap uses your existing password manager (Bitwarden, 1Password or KeePassXC) or installs free **Bitwarden** when it can, and writes safe password steps to `Playbooks/Passwords.md`.
+- **Sign-in help** — the ready screen checks whether Codex or Claude Code is signed in and walks you through the browser sign-in. Freebuff handles its own first-run sign-in.
 - **Checkpoints** — short save points so a new chat can pick up where the last one stopped.
 - **A `yap` command** — type `yap` to reopen the menu, `yap talk` to start your agent, `yap signin` to sign in, `yap doctor` to check health.
 
 Every change is backed up first. Yap never deletes unrelated files, and uninstalling keeps your Brain folder.
+
+---
 
 ## When the agent gets stuck
 
@@ -114,12 +212,14 @@ Long chats, vague questions, or the wrong model can make an agent go in circles.
 
 Yap also gives the agent a rule for this, and a copy of these steps lives in your Brain folder (`Playbooks/when-stuck.md`).
 
+---
+
 ## Every day
 
 | Task | Do this |
 |---|---|
 | Open the setup menu | Type `yap` |
-| Start your agent and talk | Type `yap talk`, then press **Win+H** |
+| Start your agent and talk | Type `yap talk`, then press **Win+H** on Windows (or type on Linux/macOS) |
 | Sign in to Codex or Claude Code | Type `yap signin codex` or `yap signin claude` |
 | Check that everything works | Type `yap doctor` |
 | Change what the agent knows about you | Open `YapBrain` (or `YapVault`) → `Rules/About me.md` |
@@ -127,24 +227,18 @@ Yap also gives the agent a rule for this, and a copy of these steps lives in you
 | Update Yap and your agents | Run the one-line command again; it is safe to repeat |
 | Remove Yap (keeps your Brain) | Type `yap uninstall` |
 
+---
+
 ## Privacy and safety
 
 - Yap runs on your computer. It has no server, no account and no telemetry.
-- Your prompts, your Brain and your About me answers stay on your PC. Sign-in is handled by Codex or Claude Code directly in your browser.
+- Your prompts, your Brain and your About me answers stay on your computer. Sign-in is handled by your agent directly in your browser.
 - Yap never stores passwords. The optional password helper installs or uses a real password manager (Bitwarden, 1Password or KeePassXC) and tells the agent never to ask for a password in chat.
 - Never put passwords, API keys or patient data in the Brain folder. Yap redacts common secret patterns in checkpoints, but it cannot catch everything.
 - Every file edit is backed up and recorded in a SHA-256 manifest, so `yap uninstall` can restore your original settings.
 - Yap is an independent open-source project under the [MIT License](LICENSE). It is **not affiliated with, endorsed by, or sponsored by** Anthropic, OpenAI, Freebuff, GitHub, Google, or Obsidian.
 
 ---
-
-## Install with your AI agent (optional)
-
-Already have an agent with terminal access? Paste this prompt into it instead of using the one-liner:
-
-```text
-Install Yap from https://github.com/arbhlabs/yap for my current environment. Detect my OS and agent. Clone it to a persistent local folder if it is not already present; preserve existing files and use the repository's installer. Preview with dry-run first, then install with the clients I choose and a Markdown Brain (use Obsidian if I already use it). On Windows use scripts/install_core.py via install.ps1; on macOS/Linux use install.sh. Run the repository's doctor check and report what actually installed. If my agent is unsupported, explain that clearly and use the provided portable rules and skills only if compatible, preserving my existing configuration. Do not change models, expose secrets, or overwrite unrelated settings.
-```
 
 ## For developers
 
@@ -154,21 +248,25 @@ Install Yap from https://github.com/arbhlabs/yap for my current environment. Det
 # Windows, from a clone: the same terminal menu
 .\yap.ps1
 
+# macOS / Linux, from a clone: the same terminal menu
+./bootstrap.sh --no-launch
+python3 scripts/yap_tui.py
+
+# macOS / Linux one-line installer options
+curl -fsSL https://raw.githubusercontent.com/arbhlabs/yap/main/bootstrap.sh | bash -s -- --dry-run
+
 # Non-interactive install (used by the TUI and by automation)
-python scripts/install_core.py --dry-run --clients codex,claude --brain markdown
-python scripts/install_core.py --clients codex,claude --brain obsidian
+python scripts/install_core.py --dry-run --clients codex,claude,freebuff --brain markdown
+python scripts/install_core.py --clients codex,claude,freebuff --brain obsidian
 python scripts/yap.py doctor --json
 python scripts/yap.py signin codex --dry-run
 python scripts/install_core.py --uninstall
 python scripts/install_core.py --rollback "$HOME/.yap/manifests/<timestamp>.json"
-
-# macOS / Linux: rules, skills and Brain only (Yap does not install CLI apps there)
-./install.sh --clients codex,claude --brain markdown
 ```
 
 `scripts/install_core.py` accepts `--dry-run`, `--profile-root`, `--brain obsidian|markdown|none`, `--clients auto|codex,claude,freebuff,copilot,antigravity`, `--private-skills <path>`, `--no-hooks`, `--uninstall`, `--rollback <manifest>`, and `--json`.
 
-`scripts/yap_setup.py` plans and installs the agent apps (`@openai/codex`, `@anthropic-ai/claude-code`, `freebuff`) with `npm install -g`, using winget for Node.js when missing. `yap plan --json` prints the plan without touching anything.
+`scripts/yap_setup.py` plans and installs the agent apps (`@openai/codex`, `@anthropic-ai/claude-code`, `freebuff`) with `npm install -g`, using winget on Windows, or apt-get/dnf/pacman/zypper/brew on Linux and macOS, when Node.js is missing. `yap plan --json` prints the plan without touching anything.
 
 ### Compatibility
 
@@ -176,7 +274,7 @@ python scripts/install_core.py --rollback "$HOME/.yap/manifests/<timestamp>.json
 |---|---|---|---|---|
 | **Codex** | `~/.codex/AGENTS.md` | `~/.agents/skills/` | N/A | Tested on synthetic profiles |
 | **Claude Code** | `~/.claude/CLAUDE.md` | `~/.claude/skills/` | Optional `yapHooks` entry in `~/.claude/settings.json` | Tested on synthetic profiles |
-| **Freebuff (Desktop + CLI)** | `~/.AGENTS.md` | `~/.agents/skills/` (shared) | Not supported; portable `scripts/checkpoint.py` instead | Tested on synthetic profiles |
+| **Freebuff (Desktop + CLI)** | `~/.AGENTS.md` | `~/.agents/skills/` (shared) | Not supported; portable `scripts/checkpoint.py` instead | Tested on synthetic profiles; CLI package supports Windows, macOS and Linux |
 | **GitHub Copilot** | Plugin manifest | Via plugin dir | `copilot_hook.py` | Tested on synthetic profiles |
 | **Antigravity** | `~/.gemini/GEMINI.md` | `~/.gemini/config/skills.json` | `agy_hook.py` | Tested on synthetic profiles |
 
@@ -187,9 +285,10 @@ Rules are merged between `<!-- YAP:START -->` and `<!-- YAP:END -->` markers. Un
 ```text
 yap/
   bootstrap.ps1            One-line Windows bootstrapper (elevates, downloads, finds Python, opens the menu)
-  yap.ps1                  `yap` launcher for a local clone
+  bootstrap.sh             One-line macOS/Linux bootstrapper (installs missing tools, downloads, opens the menu)
+  yap.ps1                  `yap` launcher for a local Windows clone
   scripts/
-    yap_tui.py             Terminal GUI (stdlib only): agents → options → about you → install → done
+    yap_tui.py             Terminal GUI (stdlib only): agents -> options -> about you -> install -> done
     yap.py                 `yap` command: menu, talk, signin, doctor, install, plan
     yap_setup.py           Agent app installs, sign-in checks, Obsidian/Bitwarden detection, streaming commands
     yap_onboard.py         Writes Rules/About me.md, updates BRAIN_CONTEXT.md, registers the Obsidian vault
@@ -209,7 +308,8 @@ yap/
 ```bash
 python -m unittest discover -s tests -v
 python scripts/sanitize_report.py --repo . --strict
-python scripts/install_core.py --dry-run --profile-root ./tmp-profile --clients codex,claude --brain markdown
+python scripts/install_core.py --dry-run --profile-root ./tmp-profile --clients codex,claude,freebuff --brain markdown
+bash -n bootstrap.sh
 ```
 
 For a manual end-to-end check on a clean Windows VM or fresh profile (UAC, winget installs, every menu screen, sign-in, Win+H, first-message memory), follow the [Fresh Windows Test Plan](docs/fresh-windows-test-plan.md).

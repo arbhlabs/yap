@@ -161,30 +161,115 @@ def run_streaming(args: list[str], emit: Emit, cwd: str | None = None, timeout: 
         return 124
 
 
+def _sudo_prefix() -> list[str]:
+    if os.name == "nt" or os.geteuid() == 0:
+        return []
+    if which("sudo"):
+        return ["sudo", "-n"]
+    return []
+
+
+def _install_node_unix(emit: Emit) -> bool:
+    """Install Node.js on macOS/Linux with the available package manager."""
+    if sys.platform == "darwin":
+        if which("brew"):
+            return run_streaming(["brew", "install", "node"], emit) == 0
+        return False
+    sudo = _sudo_prefix()
+    if which("apt-get"):
+        env = ["env", "DEBIAN_FRONTEND=noninteractive"]
+        if sudo:
+            run_streaming([*sudo, *env, "apt-get", "update", "-y"], emit)
+        else:
+            run_streaming([*env, "apt-get", "update", "-y"], emit)
+        rc = run_streaming([*sudo, *env, "apt-get", "install", "-y", "nodejs", "npm"], emit)
+        if rc == 0:
+            return True
+        if which("curl"):
+            emit("Trying the NodeSource Node.js 22 LTS setup...")
+            try:
+                setup = subprocess.run(
+                    ["bash", "-c", "curl -fsSL https://deb.nodesource.com/setup_22.x | " + ("sudo -n -E bash -" if sudo else "bash -")],
+                    check=False,
+                )
+                if setup.returncode == 0:
+                    return run_streaming([*sudo, *env, "apt-get", "install", "-y", "nodejs"], emit) == 0
+            except OSError:
+                pass
+        return False
+    for manager, args in (
+        ("dnf", ["install", "-y", "nodejs", "npm"]),
+        ("pacman", ["-Sy", "--noconfirm", "nodejs", "npm"]),
+        ("zypper", ["install", "-y", "nodejs", "npm"]),
+    ):
+        if which(manager):
+            return run_streaming([*sudo, manager, *args], emit) == 0
+    return False
+
+
+def configure_npm_prefix(emit: Emit) -> None:
+    """Keep npm global installs in ~/.local when the system prefix is read-only."""
+    if os.name == "nt" or not which("npm"):
+        return
+    try:
+        prefix = subprocess.run(
+            exec_args(["npm", "prefix", "-g"]),
+            capture_output=True,
+            text=True,
+            timeout=30,
+        ).stdout.strip()
+    except Exception:
+        return
+    if not prefix:
+        return
+    lib = pathlib.Path(prefix) / "lib"
+    if os.access(lib, os.W_OK):
+        return
+    local = pathlib.Path.home() / ".local"
+    run_streaming(["npm", "config", "set", "prefix", str(local)], emit)
+    bin_dir = local / "bin"
+    current = os.environ.get("PATH", "")
+    parts = [p for p in current.split(os.pathsep) if p]
+    if str(bin_dir) not in parts:
+        os.environ["PATH"] = str(bin_dir) + os.pathsep + current
+
+
 def ensure_node(emit: Emit, dry_run: bool = False) -> bool:
     if which("node") and which("npm"):
+        configure_npm_prefix(emit)
         return True
-    emit("Node.js is missing. Installing it with winget...")
-    if dry_run:
-        emit("[dry-run] would run: winget install OpenJS.NodeJS.LTS")
-        return False
-    if os.name == "nt" and which("winget"):
-        rc = run_streaming(
-            [
-                "winget",
-                "install",
-                "-e",
-                "--id",
-                "OpenJS.NodeJS.LTS",
-                "--accept-package-agreements",
-                "--accept-source-agreements",
-                "--silent",
-            ],
-            emit,
-        )
-        refresh_path()
-        if rc == 0 and which("node") and which("npm"):
-            return True
+    if os.name == "nt":
+        emit("Node.js is missing. Installing it with winget...")
+        if dry_run:
+            emit("[dry-run] would run: winget install OpenJS.NodeJS.LTS")
+            return False
+        if which("winget"):
+            rc = run_streaming(
+                [
+                    "winget",
+                    "install",
+                    "-e",
+                    "--id",
+                    "OpenJS.NodeJS.LTS",
+                    "--accept-package-agreements",
+                    "--accept-source-agreements",
+                    "--silent",
+                ],
+                emit,
+            )
+            refresh_path()
+            if rc == 0 and which("node") and which("npm"):
+                return True
+    else:
+        emit("Node.js is missing. Installing it with your package manager...")
+        if dry_run:
+            emit("[dry-run] would install Node.js with apt-get, dnf, pacman, zypper or brew")
+            return False
+        if _install_node_unix(emit):
+            refresh_path()
+            if which("node") and which("npm"):
+                configure_npm_prefix(emit)
+                return True
     emit("Node.js could not be installed automatically. Install it from https://nodejs.org and run Yap again.")
     return False
 
@@ -432,8 +517,13 @@ def build_plan(
     elif brain_mode == "markdown":
         brain_dir = home / "YapBrain"
     steps.append({"kind": "stack", "clients": clients, "brain_mode": brain_mode, "brain_dir": str(brain_dir) if brain_dir else None})
+    voice_text = (
+        "Windows voice typing: press Win+H in the agent window, speak, press Enter to send."
+        if os.name == "nt"
+        else "Type your message and press Enter. For voice, use your operating system dictation shortcut."
+    )
     return {
-        "version": "1.1.2",
+        "version": "1.2.0",
         "home": str(home),
         "clients": clients,
         "brain_mode": brain_mode,
@@ -447,7 +537,7 @@ def build_plan(
         },
         "memory": "Setup asks your name and work, writes Rules/About me.md, and points every agent at your Brain folder.",
         "python": sys.executable,
-        "voice": "Windows voice typing: press Win+H in the agent window, speak, press Enter to send.",
+        "voice": voice_text,
     }
 
 
@@ -462,7 +552,10 @@ def launch_agent(client: str, cwd: str | None = None) -> int:
         return 1
     print()
     print("  Yap is starting " + spec["label"] + ".")
-    print("  Press Win+H to talk. Speak. Press Enter to send.")
+    if os.name == "nt":
+        print("  Press Win+H to talk. Speak. Press Enter to send.")
+    else:
+        print("  Type your message and press Enter. For voice, use your system dictation shortcut.")
     print("  Press Enter for a new line. Type /exit or press Ctrl+C twice to quit.")
     print("  Your agent reads your Brain folder, so it already knows your name and work.")
     print()

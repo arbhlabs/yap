@@ -3,6 +3,20 @@
 All notable changes to Yap will be documented in this file.
 Yap is the new name of the project previously published as **Agent Stack**.
 
+## [1.2.0] - 2026-12-26
+
+### Added
+- **One-line installer for Ubuntu/Linux and macOS** (`bootstrap.sh`). It checks Python 3.10+ and Node.js, installs missing tools with apt-get/dnf/pacman/zypper or Homebrew, downloads Yap to `~/.local/share/yap/app`, adds `~/.local/bin/yap`, and opens the setup menu. Piped input uses `/dev/tty` so the menu stays interactive after `curl | bash`.
+- **Freebuff on Linux.** Pick Freebuff in the setup menu. Yap installs the Freebuff terminal app from npm (`freebuff`, which supports Linux x64/arm64), writes rules at `~/.AGENTS.md`, shared skills at `~/.agents/skills/`, and the Brain folder. npm global installs go to `~/.local` when the system prefix is not writable.
+- **README videos.** A launch reel and a save-point reel are embedded as GIF previews with links to MP4 files.
+- **Cross-platform agent prompt** in the README and docs for Windows, macOS and Linux.
+
+### Changed
+- The setup menu defaults to a simple Markdown Brain on macOS/Linux unless Obsidian is already installed.
+- The setup menu, `yap talk` and plan output use system dictation wording off Windows instead of Win+H.
+- `yap_setup.ensure_node` installs Node.js on macOS/Linux with the available package manager, not only winget on Windows.
+- README, quickstart, troubleshooting and Freebuff docs describe the Ubuntu/Linux path and Freebuff setup.
+
 ## [1.1.2] - 2026-12-25
 
 ### Changed

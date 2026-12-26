@@ -45,7 +45,10 @@ COLORS = {
 TOKEN_RE = re.compile(r"\[(/?)([a-z]*)\]")
 CARD_WIDTH = 84
 SPINNER = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"]
-VOICE_TIP = "In the agent window, press Win+H and talk. Press Enter to send."
+if os.name == "nt":
+    VOICE_TIP = "In the agent window, press Win+H and talk. Press Enter to send."
+else:
+    VOICE_TIP = "Type in the agent window, or use your system dictation shortcut, then press Enter to send."
 
 ABOUT_FIELDS = (
     ("name", "Your name", "e.g. Mike", 60),
@@ -236,13 +239,14 @@ def new_state(home: pathlib.Path, dry_run: bool = False) -> dict[str, Any]:
         # One-click default for a fresh machine: the two main choices.
         selected = {"codex", "claude"}
     manager = yap_setup.detect_password_manager(home)
+    # Obsidian is the default on Windows. On macOS/Linux use it only when present.
+    default_brain = "obsidian" if os.name == "nt" or yap_setup.detect_brain_mode(home) == "obsidian" else "markdown"
     return {
         "screen": "agents",
         "cursor": 0,
         "selected": selected,
         "detected": installed,
-        # Obsidian is the default so the Brain opens as a real notes app.
-        "brain_mode": "obsidian",
+        "brain_mode": default_brain,
         "password_helper": True,
         "password_manager": (manager or {}).get("label"),
         "voice": True,

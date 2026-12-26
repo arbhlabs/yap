@@ -1,23 +1,53 @@
 # Troubleshooting
 
 ## "yap" is not recognized after install
-Open a **new** PowerShell window. The installer adds `%LOCALAPPDATA%\Yap\bin` to your user PATH, and open windows do not see the change. You can also run the menu directly:
+**Windows:** open a **new** PowerShell window. The installer adds `%LOCALAPPDATA%\Yap\bin` to your user PATH, and open windows do not see the change. You can also run the menu directly:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\Yap\app\yap.ps1"
 ```
 
+**Ubuntu / Linux / macOS:** open a **new** terminal, or run the menu directly:
+
+```bash
+~/.local/bin/yap
+# or
+python3 ~/.local/share/yap/app/scripts/yap_tui.py
+```
+
+If `~/.local/bin` is not on your PATH, add this line to `~/.bashrc` (or `~/.zshrc`) and open a new terminal:
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+## Ubuntu / Linux one-line install problems
+- **Nothing happens after pasting the command:** make sure you are in a terminal, not a text editor. Copy all of `curl -fsSL https://raw.githubusercontent.com/arbhlabs/yap/main/bootstrap.sh | bash` and press Enter.
+- **The menu stops or closes when run through `curl | bash`:** the installer reads the menu from `/dev/tty`. If your terminal does not provide it, download the release ZIP, extract it, and run `./bootstrap.sh` from the folder.
+- **Node.js or git did not install:** run `sudo apt-get update && sudo apt-get install -y python3 nodejs npm git curl ca-certificates`, then run the one-line command again. On macOS, install Homebrew from https://brew.sh and run the command again.
+- **`npm install -g` says permission denied:** Yap sets npm's prefix to `~/.local` when the system folder is read-only. If it still fails, run `npm config set prefix "$HOME/.local"`, open a new terminal, and run `yap` again.
+- **Freebuff is not found after install:** open a new terminal so `~/.local/bin` is on PATH, then run `freebuff` or `yap talk freebuff`.
+- **Voice typing on Linux/macOS:** Win+H is Windows only. Type your message and press Enter, or use your desktop's own dictation shortcut.
+
 ## The one-line command is blocked or shows a red error
-Run PowerShell as a normal user and paste the line again:
+**Windows:** run PowerShell as a normal user and paste the line again:
 
 ```powershell
 irm https://raw.githubusercontent.com/arbhlabs/yap/main/bootstrap.ps1 | iex
 ```
 
+**Ubuntu / Linux / macOS:** paste this in a terminal:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/arbhlabs/yap/main/bootstrap.sh | bash
+```
+
 If your network blocks raw.githubusercontent.com, download the repository ZIP from GitHub, extract it, and run `.\yap.ps1` from the extracted folder. Yap only downloads from GitHub, npm and winget.
 
 ## Python or Node.js install fails
-The bootstrapper installs Python 3.10+ with `winget install -e --id Python.Python.3.12 --silent` (with Administrator rights). The menu installs Node.js LTS with `winget install -e --id OpenJS.NodeJS.LTS`. If winget is missing, install Python from python.org and Node.js from nodejs.org, then run the one-line command again.
+On **Windows**, the bootstrapper installs Python 3.10+ with `winget install -e --id Python.Python.3.12 --silent` (with Administrator rights). The menu installs Node.js LTS with `winget install -e --id OpenJS.NodeJS.LTS`. If winget is missing, install Python from python.org and Node.js from nodejs.org, then run the one-line command again.
+
+On **Ubuntu/Linux**, the bootstrapper installs Python 3.10+, Node.js 22 LTS and git with apt-get, dnf, pacman or zypper. On **macOS**, it uses Homebrew when available. If no package manager is available, install Python 3.10+ and Node.js 20+ yourself, then run the one-line command again.
 
 ## Sign-in: the browser does not open, or shows a code
 - **Codex:** run `yap signin codex` (or `codex login`). If no browser opens, copy the link printed in PowerShell into your browser. On a machine without a browser, run `codex login --device-auth` and enter the code shown on your phone.

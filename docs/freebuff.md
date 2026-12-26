@@ -1,6 +1,6 @@
 # Freebuff Desktop and CLI
 
-Yap supports Freebuff Desktop and the Freebuff CLI (`npm install -g freebuff`, verified against CLI `0.2.26`). Freebuff is not affiliated with Yap.
+Yap supports Freebuff Desktop and the Freebuff CLI (`npm install -g freebuff`; the npm package supports Windows, macOS and Linux; verified against CLI `0.2.26` and npm package `0.2.39`). Freebuff is not affiliated with Yap.
 
 ## What Yap installs for Freebuff
 
@@ -26,13 +26,20 @@ Yap does **not** modify `~/.config/manicode/`, `~/.config/freebuff-desktop/state
 ```
 
 ```bash
-# macOS / Linux
+# macOS / Linux: install the menu, app, rules, skills and Brain together
+curl -fsSL https://raw.githubusercontent.com/arbhlabs/yap/main/bootstrap.sh | bash
+
+# macOS / Linux: rules, skills and Brain only
 ./install.sh --dry-run --clients freebuff --brain markdown
 ./install.sh --clients freebuff --brain markdown
 python3 scripts/doctor.py
 ```
 
-`--clients auto` detects Freebuff when `freebuff` is on `PATH` or when `~/.freebuff`, `~/.config/freebuff-desktop`, or `~/.config/manicode` exists.
+### Freebuff on Linux (Ubuntu)
+
+Yap supports Freebuff on Linux through the **Freebuff terminal app**. The one-line `bootstrap.sh` installs Python, Node.js and git when they are missing, installs Yap, and opens the setup menu. In the menu, pick **Freebuff**, then pick a Brain folder. Yap runs `npm install -g freebuff` (into `~/.local` when the system npm folder is read-only) and installs the rules, shared skills and Brain. Start it with `freebuff`, or pick **Start Freebuff now** / run `yap talk freebuff`. Freebuff handles its own sign-in on first start. On Linux, use a simple Markdown Brain (`YapBrain`) unless Obsidian is already installed.
+
+`--clients auto` detects Freebuff when `freebuff` is on `PATH` or when `~/.freebuff`, `~/.config/freebuff-desktop`, or `~/.config/manicode` exists. On a new Ubuntu machine, the one-line `bootstrap.sh` is the easiest path: it asks which clients you want, including Freebuff.
 
 ### Project rules in Freebuff Desktop
 

@@ -23,7 +23,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from core import checkpoint_engine  # noqa: E402
 
-VERSION = "1.1.2"
+VERSION = "1.2.0"
 MARKER_START = "<!-- YAP:START -->"
 MARKER_END = "<!-- YAP:END -->"
 # Markers written by the earlier "Agent Stack" name. Install cleans them up so
