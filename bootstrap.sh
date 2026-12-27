@@ -305,6 +305,28 @@ install_files() {
     rm -rf "$old" "$tmp"
 }
 
+ensure_autoupdate_hook() {
+    if [ "$DRY_RUN" = 1 ]; then
+        echo "  [dry-run] Would add a quiet automatic update check to your shell profile."
+        return 0
+    fi
+    if [ ! -f "$INSTALL_DIR/scripts/yap_autoupdate.py" ]; then
+        return 0
+    fi
+    local marker="# Yap: quiet automatic updates"
+    local line='if [ -x "$HOME/.local/bin/yap-update-check" ]; then ( nohup "$HOME/.local/bin/yap-update-check" --quiet >/dev/null 2>&1 & ); fi'
+    add_hook() {
+        local rc="$1"
+        if [ -f "$rc" ] && grep -qF "$marker" "$rc" 2>/dev/null; then
+            return 0
+        fi
+        printf '\n%s\n%s\n' "$marker" "$line" >> "$rc"
+    }
+    add_hook "$HOME/.bashrc"
+    if [ -f "$HOME/.zshrc" ]; then add_hook "$HOME/.zshrc"; fi
+    if [ -f "$HOME/.bash_profile" ]; then add_hook "$HOME/.bash_profile"; fi
+}
+
 register_command() {
     if [ "$DRY_RUN" = 1 ]; then
         return 0
@@ -318,6 +340,14 @@ register_command() {
 exec "$PYTHON" '$quoted/scripts/yap.py' "\$@"
 EOF
     chmod +x "$YAP_BIN"
+    if [ -f "$INSTALL_DIR/scripts/yap_autoupdate.py" ]; then
+        cat > "$BIN_DIR/yap-update-check" <<EOF
+#!/usr/bin/env bash
+# Yap quiet update checker. Built by bootstrap.sh.
+exec "$PYTHON" '$quoted/scripts/yap_autoupdate.py' "\$@"
+EOF
+        chmod +x "$BIN_DIR/yap-update-check"
+    fi
 }
 
 PYTHON="$(find_python || true)"
@@ -355,10 +385,15 @@ configure_npm_prefix
 install_files
 ensure_path
 register_command
+ensure_autoupdate_hook
 
 if [ "$DRY_RUN" = 1 ]; then
     step "[dry-run] Done. No files were changed."
     exit 0
+fi
+
+if [ -f "$INSTALL_DIR/scripts/yap_autoupdate.py" ]; then
+    "$PYTHON" "$INSTALL_DIR/scripts/yap_autoupdate.py" --init --branch "$REF" --quiet || true
 fi
 
 step "Yap is installed at $YAP_BIN"

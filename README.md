@@ -35,9 +35,9 @@ bash -c 'f=$(mktemp); trap "rm -f \"$f\"" EXIT; (curl -fsSL https://raw.githubus
 5. If it asks **"Open VibeLobby in your browser too? [y/N]"**, press **Y** and **Enter** to open the optional browser chat, or press **Enter** to skip.
 6. Freebuff starts automatically. Follow the **Freebuff sign-in prompt** in the terminal. That is the only account step.
 
-After that, open any terminal and type `yap` to see the menu, or `yap lobby` to open VibeLobby again.
+After that, open any terminal and type `yap` to see the menu, or `yap lobby` to open VibeLobby again. Yap updates install by themselves when you open a terminal. You do not need to run this command again.
 
-**What the installer sets up:** Yap rules and skills, Freebuff (user-local npm install, never `sudo npm`), a Markdown Brain at `~/YapBrain`, and a first project folder at `~/Projects/first-project`. It keeps existing files and settings. It is safe to run the same command again.
+**What the installer sets up:** Yap rules and skills, Freebuff (user-local npm install, never `sudo npm`), a Markdown Brain at `~/YapBrain`, a first project folder at `~/Projects/first-project`, and a quiet automatic updater. It keeps existing files, Freebuff settings, and your Brain notes. It is safe to run the same command again.
 
 ---
 
@@ -246,7 +246,7 @@ Yap also gives the agent a rule for this, and a copy of these steps lives in you
 | Check that everything works | Type `yap doctor` |
 | Change what the agent knows about you | Open `YapBrain` (or `YapVault`) → `Rules/About me.md` |
 | Open your Brain folder | Type `yap`, pick **Open my Brain folder** (or **Open my Brain in Obsidian**) |
-| Update Yap and your agents | Run the one-line command again; it is safe to repeat |
+| Update Yap and your agents | Yap updates by itself when you open a terminal. To force an update, run `yap-update-check --force` |
 | Remove Yap (keeps your Brain) | Type `yap uninstall` |
 
 ---
@@ -312,6 +312,7 @@ yap/
   scripts/
     yap_tui.py             Terminal GUI (stdlib only): agents -> options -> about you -> install -> done
     yap.py                 `yap` command: menu, talk, signin, doctor, install, plan
+    yap_autoupdate.py      Quiet background updater from the selected GitHub branch
     yap_setup.py           Agent app installs, sign-in checks, Obsidian/Bitwarden detection, streaming commands
     yap_onboard.py         Writes Rules/About me.md, updates BRAIN_CONTEXT.md, registers the Obsidian vault
     install_core.py        Transactional installer, rollback, uninstall

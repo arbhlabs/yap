@@ -207,6 +207,7 @@ mkdir -p "$HOME/Projects/first-project"
 say ""
 say "Yap and Freebuff are installed."
 say "Open a new terminal any time and type: yap"
+say "Updates install automatically when you open a terminal."
 say "Your first project folder: $HOME/Projects/first-project"
 
 if [ -r /dev/tty ] && [ -t 1 ]; then
