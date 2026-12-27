@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src wss://vibelobby-relay.steep-thunder-6d3a.workers.dev; base-uri 'none'; form-action 'none'">
+<title>VibeLobby · Guest</title>
+<style>
+*{box-sizing:border-box}body{background:#0b0d12;color:#f4f4f5;font:16px/1.5 system-ui;margin:0}main{max-width:780px;margin:auto;padding:5vh 22px}header,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid #303439;padding-bottom:18px}strong,a,summary{color:#52e0b0}h1{letter-spacing:-.04em;font-size:clamp(28px,5vw,39px);line-height:1.15;margin:32px 0 12px}p,small,output{color:#bbc1cb}label{display:block;margin:20px 0 6px}input,button,select{font:inherit;background:#171b22;color:inherit;border:1px solid #404750;border-radius:9px;padding:12px;min-width:0}input{width:100%;flex:1 1 190px}button,summary{cursor:pointer}button[type=submit]{background:#42d7a2;color:#041a12;font-weight:650;border:0}button:disabled{opacity:.5}#join{max-width:500px}#join .row{margin-top:22px}#feed{height:42vh;overflow:auto;margin:18px 0;padding-right:10px}article{padding:12px 0;border-bottom:1px solid #252b34;overflow-wrap:anywhere}article p{margin:4px 0;white-space:pre-wrap;color:inherit}details{margin-top:26px;border-top:1px solid #303439;padding:20px 0}output{display:block;margin-top:12px}[hidden]{display:none!important}:focus-visible{outline:2px solid #52e0b0;outline-offset:3px}
+</style>
+<main><header><b><strong>›_</strong> VibeLobby</b><span id="status">Guest access</span></header>
+<form id="join"><h1>Code with a friend</h1>
+<p>Enter the code your friend sent you or start a new room. Anyone with the code can join.</p>
+<label for="name">Your display name</label><input id="name" required maxlength="48" autocomplete="nickname">
+<label for="code">Room code</label><input id="code" required maxlength="48" placeholder="VIBE-…" autocapitalize="characters">
+<div class="row"><button id="connect" type="submit">Join room</button><button type="button" id="new">Create a code</button></div>
+<p>Joining shares your name and what you send. It gives nobody access to your computer.</p></form>
+<section id="room" hidden><div class="row"><h2 id="roomCode"></h2><button id="copy">Copy code</button><button id="leave">Leave</button></div>
+<div id="people"></div><div role="log" id="feed"></div>
+<form id="send" class="row"><select aria-label="Send as" id="kind"><option value="chat">Room chat</option><option value="task">Team task</option><option value="reply">Share result</option></select><input id="message" aria-label="Message" maxlength="2000" required placeholder="Message your friend"><button type="submit">Send</button></form>
+<small id="hint">Chat goes to people. Never paste passwords or access codes here.</small>
+</section>
+<output id="feedback" aria-live="polite"></output>
+<details><summary>Get help with my computer</summary>
+<p>For hands-on help, open Chrome Remote Desktop in Chrome. Choose Get support, generate a one-time code and give it privately to someone you trust. Confirm their identity before sharing. They can see and control your desktop.</p>
+<a target="_blank" rel="noopener noreferrer" href="https://remotedesktop.google.com/support">Open remote support ↗</a>
+<p>Use Stop Sharing there to disconnect. Leaving this chat does not end screen sharing. If remote support is unavailable, you can still use room chat.</p></details>
+</main><script src="room.js"></script></html>

@@ -51,6 +51,24 @@ step() {
 is_linux() { [ "$(uname -s)" = "Linux" ]; }
 is_mac() { [ "$(uname -s)" = "Darwin" ]; }
 
+# Find a real Linux/macOS command. Skip Windows .exe tools exposed by WSL.
+linux_cmd_path() {
+    local name="$1" dir p oldifs
+    oldifs="$IFS"; IFS=:
+    for dir in $PATH; do
+        [ -n "$dir" ] || dir="."
+        p="$dir/$name"
+        if [ -f "$p" ] && [ -x "$p" ]; then
+            case "$p" in
+                /mnt/[a-zA-Z]/*|*.exe|*.EXE|*.cmd|*.CMD|*.bat|*.BAT) continue ;;
+            esac
+            IFS="$oldifs"; printf '%s\n' "$p"; return 0
+        fi
+    done
+    IFS="$oldifs"; return 1
+}
+linux_cmd() { linux_cmd_path "$1" >/dev/null 2>&1; }
+
 if ! is_linux && ! is_mac; then
     echo "  Yap: this installer is for macOS and Linux." >&2
     echo "  On Windows use: irm https://raw.githubusercontent.com/arbhlabs/yap/main/bootstrap.ps1 | iex" >&2
@@ -75,13 +93,43 @@ if [ "$(id -u)" -ne 0 ]; then
     fi
 fi
 
-find_python() {
-    for name in python3 python; do
-        if command -v "$name" >/dev/null 2>&1; then
-            if "$name" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 10) else 1)' >/dev/null 2>&1; then
-                command -v "$name"
+apt_run() {
+    if [ -n "$SUDO" ]; then
+        "$SUDO" env DEBIAN_FRONTEND=noninteractive apt-get "$@"
+    else
+        env DEBIAN_FRONTEND=noninteractive apt-get "$@"
+    fi
+}
+
+download_file() {
+    local url="$1" out="$2" curl_bin wget_bin i
+    curl_bin="$(linux_cmd_path curl || true)"
+    wget_bin="$(linux_cmd_path wget || true)"
+    for i in 1 2 3; do
+        rm -f "$out"
+        if [ -n "$curl_bin" ]; then
+            if "$curl_bin" -fL --retry 4 --retry-delay 2 --connect-timeout 15 --max-time 300 -sS "$url" -o "$out" && [ -s "$out" ]; then
                 return 0
             fi
+        elif [ -n "$wget_bin" ]; then
+            if "$wget_bin" -q --tries=4 --timeout=30 -O "$out" "$url" && [ -s "$out" ]; then
+                return 0
+            fi
+        else
+            return 1
+        fi
+        sleep 2
+    done
+    return 1
+}
+
+find_python() {
+    local name p
+    for name in python3 python; do
+        p="$(linux_cmd_path "$name" || true)"
+        if [ -n "$p" ] && "$p" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 10) else 1)' >/dev/null 2>&1; then
+            printf '%s\n' "$p"
+            return 0
         fi
     done
     return 1
@@ -91,15 +139,15 @@ install_python() {
     step "Python 3.10+ is missing. Installing it..."
     if command -v brew >/dev/null 2>&1; then
         brew install python@3.12
-    elif command -v apt-get >/dev/null 2>&1; then
-        $SUDO env DEBIAN_FRONTEND=noninteractive apt-get update -y
-        $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y python3 ca-certificates curl
-    elif command -v dnf >/dev/null 2>&1; then
-        $SUDO dnf install -y python3 ca-certificates curl
-    elif command -v pacman >/dev/null 2>&1; then
-        $SUDO pacman -Sy --noconfirm python ca-certificates curl
-    elif command -v zypper >/dev/null 2>&1; then
-        $SUDO zypper install -y python3 ca-certificates curl
+    elif linux_cmd apt-get; then
+        apt_run update -y
+        apt_run install -y python3 ca-certificates curl
+    elif linux_cmd dnf; then
+        "$(linux_cmd_path dnf)" install -y python3 ca-certificates curl
+    elif linux_cmd pacman; then
+        "$(linux_cmd_path pacman)" -Sy --noconfirm python ca-certificates curl
+    elif linux_cmd zypper; then
+        "$(linux_cmd_path zypper)" install -y python3 ca-certificates curl
     else
         echo "  Yap: install Python 3.10 or newer from https://www.python.org/downloads/ and run this command again." >&2
         return 1
@@ -110,39 +158,50 @@ install_python() {
     fi
 }
 
+node_ok() {
+    local node_bin npm_bin
+    node_bin="$(linux_cmd_path node || true)"
+    npm_bin="$(linux_cmd_path npm || true)"
+    [ -n "$node_bin" ] && [ -n "$npm_bin" ] || return 1
+    "$node_bin" -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 18 ? 0 : 1)' >/dev/null 2>&1 || return 1
+    "$npm_bin" --version >/dev/null 2>&1 || return 1
+}
+
 ensure_node() {
-    if command -v node >/dev/null 2>&1 && command -v npm >/dev/null 2>&1; then
+    if node_ok; then
         return 0
     fi
-    step "Node.js is missing. Installing Node.js 22 LTS..."
+    step "Node.js 18+ is missing. Installing Node.js 22 LTS..."
     if [ "$DRY_RUN" = 1 ]; then
         echo "  [dry-run] Would install Node.js with the system package manager."
         return 0
     fi
     if command -v brew >/dev/null 2>&1; then
         brew install node
-    elif command -v apt-get >/dev/null 2>&1 && command -v curl >/dev/null 2>&1; then
-        nodesource_ok=0
-        if [ -n "$SUDO" ]; then
-            curl -fsSL https://deb.nodesource.com/setup_22.x | $SUDO -E bash - && nodesource_ok=1 || nodesource_ok=0
-        else
-            curl -fsSL https://deb.nodesource.com/setup_22.x | bash - && nodesource_ok=1 || nodesource_ok=0
+    elif linux_cmd apt-get; then
+        if linux_cmd curl; then
+            local setup_file
+            setup_file="$(mktemp "${TMPDIR:-/tmp}/yap-nodesource.XXXXXX")"
+            if download_file "https://deb.nodesource.com/setup_22.x" "$setup_file"; then
+                if [ -n "$SUDO" ]; then
+                    "$SUDO" -E bash "$setup_file" >/dev/null 2>&1 || true
+                else
+                    bash "$setup_file" >/dev/null 2>&1 || true
+                fi
+                apt_run install -y nodejs >/dev/null 2>&1 || true
+            fi
+            rm -f "$setup_file"
         fi
-        if [ "$nodesource_ok" = 1 ]; then
-            $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y nodejs
-        else
-            $SUDO env DEBIAN_FRONTEND=noninteractive apt-get update -y || true
-            $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y nodejs npm || true
-        fi
-    elif command -v dnf >/dev/null 2>&1; then
-        $SUDO dnf install -y nodejs npm
-    elif command -v pacman >/dev/null 2>&1; then
-        $SUDO pacman -Sy --noconfirm nodejs npm
-    elif command -v zypper >/dev/null 2>&1; then
-        $SUDO zypper install -y nodejs npm
+        node_ok || apt_run install -y nodejs npm || true
+    elif linux_cmd dnf; then
+        "$(linux_cmd_path dnf)" install -y nodejs npm || true
+    elif linux_cmd pacman; then
+        "$(linux_cmd_path pacman)" -Sy --noconfirm nodejs npm || true
+    elif linux_cmd zypper; then
+        "$(linux_cmd_path zypper)" install -y nodejs npm || true
     fi
-    if ! command -v node >/dev/null 2>&1 || ! command -v npm >/dev/null 2>&1; then
-        echo "  Yap: Node.js did not install. Install Node.js 20 or newer from https://nodejs.org and run this command again." >&2
+    if ! node_ok; then
+        echo "  Yap: Node.js 18 or newer did not install. Install Node.js 22 from https://nodejs.org and run this command again." >&2
         return 1
     fi
     return 0
@@ -150,18 +209,23 @@ ensure_node() {
 
 configure_npm_prefix() {
     # Let a normal user install Freebuff / Codex / Claude Code without sudo.
-    if ! command -v npm >/dev/null 2>&1; then
+    local npm_bin prefix
+    npm_bin="$(linux_cmd_path npm || true)"
+    if [ -z "$npm_bin" ]; then
         return 0
     fi
     if [ "$DRY_RUN" = 1 ]; then
         echo "  [dry-run] Would keep npm global installs in $HOME/.local when the system prefix is not writable."
         return 0
     fi
-    local prefix
-    prefix="$(npm prefix -g 2>/dev/null || true)"
-    if [ -n "$prefix" ] && [ ! -w "$prefix/lib/node_modules" ] && [ ! -w "$prefix/lib" ]; then
+    prefix="$("$npm_bin" prefix -g 2>/dev/null || true)"
+    case "$prefix" in
+        "$HOME"/*) return 0 ;;
+    esac
+    if [ -n "$prefix" ]; then
         mkdir -p "$HOME/.local"
-        npm config set prefix "$HOME/.local" >/dev/null 2>&1 || true
+        "$npm_bin" config set prefix "$HOME/.local" >/dev/null 2>&1 || true
+        export npm_config_prefix="$HOME/.local"
         echo "  npm global installs now go to $HOME/.local (no sudo needed)."
     fi
 }
@@ -173,16 +237,19 @@ ensure_path() {
     fi
     mkdir -p "$BIN_DIR"
     local marker="# Yap: add ~/.local/bin to PATH"
-    for rc in "$HOME/.bashrc" "$HOME/.zshrc" "$HOME/.profile"; do
-        if [ -f "$rc" ]; then
-            if ! grep -qF "$marker" "$rc" 2>/dev/null; then
-                printf '\n%s\nexport PATH="%s:$PATH"\n' "$marker" "$BIN_DIR" >> "$rc"
-            fi
+    add_path() {
+        local rc="$1"
+        if [ -f "$rc" ] && grep -qF "$marker" "$rc" 2>/dev/null; then
+            return 0
         fi
-    done
-    if [ ! -f "$HOME/.bashrc" ] && [ ! -f "$HOME/.zshrc" ] && [ ! -f "$HOME/.profile" ]; then
-        printf '%s\nexport PATH="%s:$PATH"\n' "$marker" "$BIN_DIR" > "$HOME/.profile"
-    fi
+        printf '\n%s\nexport PATH="%s:$PATH"\n' "$marker" "$BIN_DIR" >> "$rc"
+    }
+    # Interactive bash terminals read ~/.bashrc; login shells read ~/.profile.
+    add_path "$HOME/.bashrc"
+    add_path "$HOME/.profile"
+    if [ -f "$HOME/.zshrc" ]; then add_path "$HOME/.zshrc"; fi
+    if [ -f "$HOME/.bash_profile" ]; then add_path "$HOME/.bash_profile"; fi
+    export PATH="$BIN_DIR:$PATH"
 }
 
 install_files() {
@@ -201,30 +268,41 @@ install_files() {
         echo "  [dry-run] Would create $YAP_BIN"
         return 0
     fi
-    local tmp zip src
+    local tmp zip src parent new old
     tmp="$(mktemp -d "${TMPDIR:-/tmp}/yap-download.XXXXXX")"
     zip="$tmp/yap.zip"
     step "Downloading Yap..."
-    if command -v curl >/dev/null 2>&1; then
-        curl -fsSL "$url" -o "$zip"
-    elif command -v wget >/dev/null 2>&1; then
-        wget -q "$url" -O "$zip"
-    else
-        echo "  Yap: curl or wget is required to download Yap." >&2
+    if ! download_file "$url" "$zip"; then
+        echo "  Yap: could not download $url" >&2
+        echo "  Yap: check your internet connection and run this command again." >&2
         rm -rf "$tmp"
         exit 1
     fi
-    "$PYTHON" -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$zip" "$tmp"
+    "$PYTHON" -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$zip" "$tmp" \
+        || { echo "  Yap: the downloaded ZIP file is damaged. Run this command again." >&2; rm -rf "$tmp"; exit 1; }
     src="$(find "$tmp" -type f -path '*/scripts/yap_tui.py' -print -quit | sed 's#/scripts/yap_tui.py$##')"
     if [ -z "$src" ] || [ ! -d "$src" ]; then
         echo "  Yap: the download did not contain scripts/yap_tui.py." >&2
         rm -rf "$tmp"
         exit 1
     fi
-    rm -rf "$INSTALL_DIR"
-    mkdir -p "$(dirname "$INSTALL_DIR")"
-    cp -R "$src" "$INSTALL_DIR"
-    rm -rf "$tmp"
+    # Install into a new folder first, then swap. Keep the old copy if the copy fails.
+    parent="$(dirname "$INSTALL_DIR")"
+    mkdir -p "$parent"
+    new="$INSTALL_DIR.new.$$"
+    old="$INSTALL_DIR.old.$$"
+    rm -rf "$new" "$old"
+    cp -R "$src" "$new"
+    if [ -e "$INSTALL_DIR" ]; then
+        mv "$INSTALL_DIR" "$old"
+    fi
+    if ! mv "$new" "$INSTALL_DIR"; then
+        if [ -e "$old" ]; then mv "$old" "$INSTALL_DIR"; fi
+        rm -rf "$tmp" "$new"
+        echo "  Yap: could not replace $INSTALL_DIR. Close other Yap windows and try again." >&2
+        exit 1
+    fi
+    rm -rf "$old" "$tmp"
 }
 
 register_command() {
@@ -255,13 +333,19 @@ fi
 
 if [ "$DRY_RUN" = 0 ]; then
     # git is useful for every coding agent and for cloning skills.
-    if ! command -v git >/dev/null 2>&1; then
+    if ! linux_cmd git; then
         step "Installing git..."
         if command -v brew >/dev/null 2>&1; then
             brew install git || true
-        elif command -v apt-get >/dev/null 2>&1; then
-            $SUDO env DEBIAN_FRONTEND=noninteractive apt-get update -y >/dev/null 2>&1 || true
-            $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y git || true
+        elif linux_cmd apt-get; then
+            apt_run update -y >/dev/null 2>&1 || true
+            apt_run install -y git || true
+        elif linux_cmd dnf; then
+            "$(linux_cmd_path dnf)" install -y git || true
+        elif linux_cmd pacman; then
+            "$(linux_cmd_path pacman)" -Sy --noconfirm git || true
+        elif linux_cmd zypper; then
+            "$(linux_cmd_path zypper)" install -y git || true
         fi
     fi
 fi

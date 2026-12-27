@@ -19,6 +19,28 @@ No coding, no config files, no setup skills needed.
 
 ---
 
+## Ubuntu quick start (one command)
+
+For a new Ubuntu computer. You do **not** need to clone anything, and you need **no paid API key**.
+
+1. Press **Ctrl+Alt+T** to open a terminal.
+2. Copy this whole line, paste it into the terminal, and press **Enter**:
+
+```bash
+bash -c 'f=$(mktemp); trap "rm -f \"$f\"" EXIT; (curl -fsSL https://raw.githubusercontent.com/arbhlabs/yap/ubuntu/ubuntu.sh -o "$f" || wget -qO "$f" https://raw.githubusercontent.com/arbhlabs/yap/ubuntu/ubuntu.sh) || { echo "Could not download Yap. Check your internet connection."; exit 1; }; bash "$f"'
+```
+
+3. If Ubuntu asks for your password, type it and press **Enter**. The installer uses it only to add missing tools (Python, Node.js, git, or curl).
+4. Wait a few minutes. The installer downloads Yap, installs Freebuff for your user, and prepares your Brain folder and first project.
+5. If it asks **"Open VibeLobby in your browser too? [y/N]"**, press **Y** and **Enter** to open the optional browser chat, or press **Enter** to skip.
+6. Freebuff starts automatically. Follow the **Freebuff sign-in prompt** in the terminal. That is the only account step.
+
+After that, open any terminal and type `yap` to see the menu, or `yap lobby` to open VibeLobby again.
+
+**What the installer sets up:** Yap rules and skills, Freebuff (user-local npm install, never `sudo npm`), a Markdown Brain at `~/YapBrain`, and a first project folder at `~/Projects/first-project`. It keeps existing files and settings. It is safe to run the same command again.
+
+---
+
 ## See it in action
 
 <table>
@@ -61,7 +83,7 @@ That's it. From then on, type `yap` in any PowerShell window to open the menu ag
 
 ---
 
-## Quick start (Ubuntu / Linux / macOS)
+## Quick start (Linux / macOS, main branch)
 
 1. Open a terminal.
 2. Copy this line, paste it, and press **Enter**:

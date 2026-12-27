@@ -804,6 +804,8 @@ def _run_install(state: dict[str, Any]) -> None:
             if state["brain_mode"] == "obsidian" and payload.get("obsidian_ok", True):
                 choices.append(("open_obsidian", "Open my Brain in Obsidian"))
             choices.append(("open_brain", "Open my Brain folder"))
+    if not state["dry_run"]:
+        choices.append(("lobby", "Open VibeLobby with a friend"))
     choices.append(("quit", "Quit"))
     state["done_choices"] = choices
     state["done_cursor"] = 0
@@ -857,7 +859,7 @@ def run_tui(repo_root: pathlib.Path | None = None, argv: list[str] | None = None
                     action = ("quit", "")
                 elif result and result.startswith("launch:"):
                     action = ("launch", result.split(":", 1)[1])
-                elif result in ("open_brain", "open_obsidian"):
+                elif result in ("open_brain", "open_obsidian", "lobby"):
                     action = (result, "")
     except KeyboardInterrupt:
         action = ("quit", "")
@@ -878,6 +880,9 @@ def run_tui(repo_root: pathlib.Path | None = None, argv: list[str] | None = None
         _open_folder(state["brain_path"])
         print(f"Opened {state['brain_path']}")
         return 0
+    if action[0] == "lobby":
+        from yap_lobby import open_lobby
+        return open_lobby()
     if action[0] == "launch":
         return yap_setup.sign_in_and_launch(action[1], cwd=str(home_path))
     return 0

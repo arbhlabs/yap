@@ -105,6 +105,9 @@ def main(argv: list[str] | None = None) -> int:
     rest = argv[1:]
     if command in ("menu", "setup"):
         return _cmd_menu(rest)
+    if command == "lobby":
+        from yap_lobby import open_lobby
+        return open_lobby()
     if command == "talk":
         return _cmd_talk(rest)
     if command == "signin":
