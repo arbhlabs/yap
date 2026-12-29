@@ -63,7 +63,7 @@ Requirements: Python 3.10+ and at least one supported client. Obsidian is option
 
 ```bash
 # macOS / Linux from a clone: the terminal menu
-tar -xzf yap-v1.3.1.zip && cd yap-1.3.1
+tar -xzf yap-v1.3.2.zip && cd yap-1.3.2
 ./bootstrap.sh --no-launch
 python3 scripts/yap_tui.py
 

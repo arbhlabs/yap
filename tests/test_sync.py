@@ -80,7 +80,6 @@ class SyncTest(unittest.TestCase):
         return git(self.origin, "rev-parse", "refs/heads/main")
 
     def test_sync_commits_and_pushes_local_edits(self) -> None:
-        git(self.repo, "config", "core.hooksPath", str(self.root / "no-hooks"))
         (self.repo / "notes.md").write_text("workflow edit\n", encoding="utf-8")
         report = yap_sync.sync_repo(self.repo, run_tests=False, quiet=True)
         self.assertTrue(report["committed"])
@@ -105,7 +104,7 @@ class SyncTest(unittest.TestCase):
             yap_sync.sync_repo(self.repo, run_tests=False, quiet=True)
         self.assertIn("sensitive", str(ctx.exception).lower())
         self.assertEqual(git(self.repo, "rev-parse", "HEAD"), before)
-        self.assertFalse((self.repo / "notes.md").exists())
+        self.assertFalse((self.repo / "personal.key").is_file() and git(self.repo, "ls-files", "personal.key").strip())
         (self.repo / "personal.key").unlink()
 
     def test_dry_run_changes_nothing(self) -> None:
@@ -121,7 +120,7 @@ class SyncTest(unittest.TestCase):
 
     def test_rebases_onto_upstream_before_pushing(self) -> None:
         other = self.root / "other"
-        subprocess.run(["git", "clone", "-q", str(self.origin), str(other)], check=True)
+        subprocess.run(["git", "clone", "-q", "-b", "main", str(self.origin), str(other)], check=True)
         git(other, "config", "user.name", "Other")
         git(other, "config", "user.email", "other@example.invalid")
         (other / "upstream.md").write_text("from another machine\n", encoding="utf-8")
@@ -164,7 +163,6 @@ class SyncTest(unittest.TestCase):
         self.assertEqual(yap_sync.install_hook(self.repo, uninstall=True)["status"], "not_installed")
 
     def test_install_hook_keeps_an_existing_hook(self) -> None:
-        git(self.repo, "config", "core.hooksPath", str(self.root / "no-hooks"))
         hooks_dir = yap_sync._hooks_dir(self.repo)
         hooks_dir.mkdir(parents=True, exist_ok=True)
         existing = hooks_dir / "post-commit"

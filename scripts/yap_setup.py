@@ -523,7 +523,7 @@ def build_plan(
         else "Type your message and press Enter. For voice, use your operating system dictation shortcut."
     )
     return {
-        "version": "1.3.1",
+        "version": "1.3.2",
         "home": str(home),
         "clients": clients,
         "brain_mode": brain_mode,

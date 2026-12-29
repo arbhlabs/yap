@@ -259,7 +259,7 @@ Yap also gives the agent a rule for this, and a copy of these steps lives in you
 | Check that everything works | Type `yap doctor` |
 | Change what the agent knows about you | Open `YapBrain` (or `YapVault`) → `Rules/About me.md` |
 | Open your Brain folder | Type `yap`, pick **Open my Brain folder** (or **Open my Brain in Obsidian**) |
-| Update Yap and your agents | Yap updates by itself when you open a terminal. To check now, run `yap update` (on Linux/macOS also `yap-update-check --force`) |
+| Update Yap and your agents | Yap updates by itself: on Windows a quiet check runs at sign-in, on Linux/macOS a terminal hook runs it. To check now, run `yap update` (on Linux/macOS also `yap-update-check --force`) |
 | Save and push edits to your Yap clone | Run `yap sync` (or install the post-commit hook once with `yap sync --install-hook`) |
 | Check skills, privacy and tests | Run `yap check` |
 | Remove Yap (keeps your Brain) | Type `yap uninstall` |
@@ -315,6 +315,7 @@ python scripts/yap.py install --clients claude,codex --brain markdown --packs co
 python scripts/yap.py sync                 # full gate (skills, privacy, tests)
 python scripts/yap.py sync --dry-run
 python scripts/yap.py sync --install-hook  # push automatically after every commit in this clone
+python scripts/yap.py sync --uninstall-hook
 python scripts/yap.py check                # validation gate only
 python scripts/yap.py update               # check GitHub now and install the latest Yap
 ```

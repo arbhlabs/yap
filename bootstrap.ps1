@@ -132,6 +132,34 @@ function Register-YapCommand {
     }
 }
 
+function Register-YapAutoUpdate {
+    param([string]$Python)
+    if ($DryRun) {
+        Write-Step "[dry-run] Would add a quiet update check to your Startup folder (yap update runs it by hand too)"
+        return
+    }
+    try {
+        $startup = [Environment]::GetFolderPath("Startup")
+        $appScript = Join-Path $InstallDir "scripts\yap_autoupdate.py"
+        if (-not $startup -or -not (Test-Path -LiteralPath $appScript)) { return }
+        $interpreter = $Python
+        $pythonw = Join-Path (Split-Path -Parent $Python) "pythonw.exe"
+        if (Test-Path -LiteralPath $pythonw) { $interpreter = $pythonw }
+        $shortcutPath = Join-Path $startup "Yap Update.lnk"
+        $shell = New-Object -ComObject WScript.Shell
+        $shortcut = $shell.CreateShortcut($shortcutPath)
+        $shortcut.TargetPath = $interpreter
+        $shortcut.Arguments = "`"$appScript`" --quiet"
+        $shortcut.WorkingDirectory = $InstallDir
+        $shortcut.WindowStyle = 7
+        $shortcut.Description = "Quiet Yap update check"
+        $shortcut.Save()
+    }
+    catch {
+        Write-Host "  Yap could not add the startup update check. Run 'yap update' to update by hand." -ForegroundColor Yellow
+    }
+}
+
 try {
     if (-not $DryRun -and -not $NoElevate -and -not (Test-IsAdmin)) {
         Write-Host ""
@@ -152,6 +180,7 @@ try {
     $python = Ensure-Python
     $appDir = Install-YapFiles
     Register-YapCommand
+    Register-YapAutoUpdate $python
 
     if ($DryRun) {
         Write-Step "[dry-run] Python: $python"

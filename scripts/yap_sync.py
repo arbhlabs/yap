@@ -4,7 +4,6 @@
     yap sync                 validate, commit pending edits, pull --rebase, push
     yap sync --dry-run       show what would happen; change nothing
     yap sync --install-hook  push automatically after every commit in this clone
-    yap sync --install-task  (Windows) run sync at every sign-in
     yap check                run the validation gate only
 
 The gate runs `scripts/validate_skills.py`, the strict privacy sanitizer, and
@@ -28,7 +27,6 @@ REPO_ROOT = SCRIPTS.parent
 ACTIVE_ENV = "YAP_SYNC_ACTIVE"
 HOOK_START = "# >>> yap auto-sync (managed by yap sync --install-hook) >>>"
 HOOK_END = "# <<< yap auto-sync <<<"
-TASK_NAME = "YapAutoSync"
 SENSITIVE_NAME = re.compile(
     r"(^|/)(\.env(\..*)?|.*\.(pem|key|p12|pfx|kdbx)|id_rsa.*|id_ed25519.*|.*credential.*|.*secret.*)$",
     re.IGNORECASE,
@@ -280,7 +278,14 @@ def sync_repo(
             if not quiet:
                 print("No origin remote; committed locally only.")
         else:
-            ahead = _ahead_behind(repo, remote_ref)[0] if remote_ref else 1
+            if remote_ref:
+                ahead = _ahead_behind(repo, remote_ref)[0]
+            else:
+                # No fetch from this run (--no-pull): compare with the remote branch directly.
+                ls = git(repo, "ls-remote", remote, f"refs/heads/{branch}", timeout=60.0)
+                remote_sha = ls.stdout.split()[0] if ls.returncode == 0 and ls.stdout.strip() else ""
+                local_sha = git(repo, "rev-parse", "HEAD").stdout.strip()
+                ahead = 0 if remote_sha == local_sha else 1
             if ahead == 0:
                 if not quiet:
                     print(f"Everything on {branch} is already on {remote}.")
@@ -349,23 +354,6 @@ def install_hook(repo: Any, *, uninstall: bool = False) -> dict[str, Any]:
     return {"status": "installed", "hook": str(hook)}
 
 
-def install_task(repo: Any, *, remove: bool = False) -> dict[str, Any]:
-    if os.name != "nt":
-        raise SyncError("--install-task is for Windows. On macOS or Linux use `yap sync --install-hook`.")
-    if remove:
-        proc = subprocess.run(["schtasks", "/Delete", "/TN", TASK_NAME, "/F"], capture_output=True, text=True, check=False)
-        return {"status": "removed" if proc.returncode == 0 else "error", "detail": _out(proc).strip()}
-    script = repo / "scripts" / "yap_sync.py"
-    command = f'"{sys.executable}" "{script}" sync --quiet --repo "{repo}"'
-    proc = subprocess.run(
-        ["schtasks", "/Create", "/F", "/SC", "ONLOGON", "/TN", TASK_NAME, "/TR", command],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    return {"status": "installed" if proc.returncode == 0 else "error", "detail": _out(proc).strip(), "task": TASK_NAME}
-
-
 def cmd_sync(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="yap sync", description="Validate, commit, rebase and push a Yap workflow clone.")
     parser.add_argument("--repo", default=None, help="Git checkout (default: current folder, then YAP_REPO, then this repo).")
@@ -377,8 +365,6 @@ def cmd_sync(argv: list[str] | None = None) -> int:
     parser.add_argument("--quiet", action="store_true", help="Print only errors.")
     parser.add_argument("--install-hook", action="store_true", help="Install a post-commit hook that syncs after every commit.")
     parser.add_argument("--uninstall-hook", action="store_true", help="Remove the Yap post-commit hook.")
-    parser.add_argument("--install-task", action="store_true", help="(Windows) Sync at every sign-in with a scheduled task.")
-    parser.add_argument("--uninstall-task", action="store_true", help="(Windows) Remove the sign-in task.")
     args = parser.parse_args(argv)
     try:
         repo = resolve_repo(args.repo)
@@ -391,16 +377,6 @@ def cmd_sync(argv: list[str] | None = None) -> int:
                 result["hook"] = install_hook(repo, uninstall=args.uninstall_hook)
                 if not args.quiet:
                     print(f"Post-commit sync hook {result['hook']['status']}: {result['hook']['hook']}")
-        if args.install_task or args.uninstall_task:
-            if args.dry_run:
-                if not args.quiet:
-                    print(f"[dry-run] Would {'remove' if args.uninstall_task else 'install'} the Windows sign-in task {TASK_NAME}")
-            else:
-                result["task"] = install_task(repo, remove=args.uninstall_task)
-                if not args.quiet:
-                    print(f"Sign-in sync task {result['task']['status']}: {result['task'].get('task', TASK_NAME)} {result['task'].get('detail', '')}".rstrip())
-                if result["task"].get("status") != "installed" and result["task"].get("status") != "removed":
-                    return 1
         result["sync"] = sync_repo(
             repo,
             message=args.message,

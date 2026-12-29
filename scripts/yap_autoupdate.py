@@ -233,7 +233,7 @@ def apply_update(
         pass
     try:
         result = subprocess.run(
-            [python_exe, str(yap_py), "install", "--clients", clients, "--brain", brain],
+            [python_exe, str(yap_py), "install", "--clients", clients, "--brain", brain, "--profile-root", str(home)],
             cwd=str(home),
             env=env,
             capture_output=True,
@@ -303,7 +303,14 @@ def run(args: argparse.Namespace, home: pathlib.Path) -> int:
         if not install_dir.exists():
             state["last_error"] = "install folder missing"
             _write_state(state_dir, state)
-            return 0
+            _log(state_dir, f"update skipped: install folder missing at {install_dir}")
+            if not args.quiet:
+                print(
+                    f"Yap update: install folder not found at {install_dir}. "
+                    "Run `yap sync` for a git clone, or reinstall Yap.",
+                    file=sys.stderr,
+                )
+            return 1
 
         tmp_dir = pathlib.Path(tempfile.mkdtemp(prefix="yap-update-", dir=str(state_dir)))
         try:

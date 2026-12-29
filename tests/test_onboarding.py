@@ -28,7 +28,7 @@ class TestMemoryAndOnboarding(unittest.TestCase):
                 )
             )
             self.assertEqual(report["status"], "ok")
-            brain = home / "YapBrain"
+            brain = (home / "YapBrain").resolve()   # rules store the long path, not the 8.3 short name
             self.assertTrue((brain / "Rules" / "About me.md").exists())
             self.assertTrue((brain / "Playbooks" / "Passwords.md").exists())
             self.assertTrue((brain / "Playbooks" / "when-stuck.md").exists())
@@ -172,7 +172,7 @@ class TestMemoryAndOnboarding(unittest.TestCase):
             self.assertIsNotNone(found)
             self.assertEqual(found["label"], "Bitwarden")
             plan = yap_setup.build_plan(["codex"], "markdown", home)
-            self.assertEqual(plan["version"], "1.3.1")
+            self.assertEqual(plan["version"], "1.3.2")
             self.assertEqual(plan["options"]["password_manager"], "Bitwarden")
             self.assertFalse(plan["options"]["obsidian_installed"])
 
@@ -243,7 +243,7 @@ class TestMemoryAndOnboarding(unittest.TestCase):
             self.assertTrue(done["ok"], events)
             self.assertEqual(done["manager"], "Bitwarden")
             self.assertEqual(done["login"], {"codex": False})
-            vault = home / "YapVault"
+            vault = (home / "YapVault").resolve()   # rules store the long path, not the 8.3 short name
             self.assertTrue((vault / "Rules" / "About me.md").exists())
             about = (vault / "Rules" / "About me.md").read_text(encoding="utf-8")
             self.assertIn("Mike", about)

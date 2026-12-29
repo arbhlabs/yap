@@ -182,7 +182,7 @@ yap doctor --json
 - `node --version` prints `v22.x` (or a newer LTS).
 - `npm --version`, `python --version`, `codex --version`, `claude --version` each print a version and exit 0.
 - Every listed path prints `EXISTS`.
-- `yap version` prints `1.3.1` or higher.
+- `yap version` prints `1.3.2` or higher.
 - `yap doctor --json` has `"ok": true`, `"brain": {"ok": true, ...}`, and `"installed": true`.
 - In `%APPDATA%\obsidian\obsidian.json`, the `vaults` list contains `C:\Users\<user>\YapVault`.
 - `Rules\About me.md` contains `- Name: Mike` and `Mechanical engineer, medical devices`.

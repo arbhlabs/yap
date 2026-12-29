@@ -3,6 +3,21 @@
 All notable changes to Yap will be documented in this file.
 Yap is the new name of the project previously published as **Agent Stack**.
 
+## [1.3.2] - 2026-12-29
+
+### Fixed
+- **CI is green.** `gate.sh` and the other scripts keep their executable bit in git and on install (set by file type, so ZIP checkouts work). Tests no longer depend on Windows 8.3 short paths or the cp1252 console encoding. The sync rebase test clones `main` explicitly.
+- **`yap update` is honest.** A missing install folder returns exit code 1 with a hint (`yap sync` for a git clone, or reinstall Yap) instead of a silent success.
+- **Auto-update refresh is scoped by argument:** it passes `--profile-root <home>` to the installer as well as setting `HOME`/`USERPROFILE`.
+- **`yap sync --no-pull`** compares `ls-remote` with `HEAD` before pushing, so a clean tree does not report a push.
+
+### Added
+- **Windows auto-update at sign-in.** `bootstrap.ps1` adds a quiet `Yap Update` shortcut to your Startup folder (runs `yap_autoupdate.py --quiet` with `pythonw` when available). Failures never stop setup.
+- **Consequences pack updated to v1.9.1** with `skills/consequences/README.md`.
+
+### Changed
+- Removed the unverified `yap sync --install-task` / `--uninstall-task` flags; `--install-hook` and the Startup shortcut cover auto-sync and auto-update.
+
 ## [1.3.1] - 2026-12-29
 
 ### Fixed
@@ -16,7 +31,7 @@ Yap is the new name of the project previously published as **Agent Stack**.
 - **Three new skill packs:** `consequence` (`skills/consequences`: ship gate, points, ladder, ledger and Brain/Obsidian integration, with `gate.sh`, `CHECKLIST.md` and `Scoreboard.md` templates), `intuitivity` (`skills/intuitivity`, all five reference files) and `no-rage-bait` (`skills/no-rage-bait`, with `lint-reply.mjs`, the Claude Code Stop hook and the `TRIGGERS.md` template).
 - **`scripts/validate_skills.py`.** Checks `VERSION`, the manifest, pack membership, every folder, and `SKILL.md` frontmatter (`name`, `description`, `version`). Use `--list` to print the catalog.
 - **`yap sync`.** Validation gate first (`validate_skills`, strict sanitizer, unit tests), then commit pending edits, `pull --rebase` (aborts cleanly on conflict), and push. Refuses sensitive files (`.env`, keys, vault notes, checkpoints, private skills). Flags: `--dry-run`, `--no-pull`, `--no-push`, `--no-tests`, `-m`, `--repo`, `--quiet`.
-- **Auto-sync hooks.** `yap sync --install-hook` adds a `post-commit` hook that syncs after every commit in a clone (with a re-entry guard and no-op when offline); `yap sync --install-task` registers a Windows sign-in task; `yap sync --uninstall-hook` removes the hook.
+- **Auto-sync hooks.** `yap sync --install-hook` adds a `post-commit` hook that syncs after every commit in a clone (with a re-entry guard and no-op when offline); `yap sync --uninstall-hook` removes the hook.
 - **`yap update` and `yap check`.** `yap update` checks GitHub now and applies the update; `yap check` runs the validation gate only.
 
 ### Changed

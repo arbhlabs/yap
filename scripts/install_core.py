@@ -24,7 +24,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from core import checkpoint_engine  # noqa: E402
 
-VERSION = "1.3.1"
+VERSION = "1.3.2"
 MARKER_START = "<!-- YAP:START -->"
 MARKER_END = "<!-- YAP:END -->"
 # Markers written by the earlier "Agent Stack" name. Install cleans them up so
@@ -194,8 +194,8 @@ class Transaction:
             rel = item.relative_to(src_dir)
             if any(part in skip_dirs for part in rel.parts) or item.suffix in {".pyc", ".pyo"}:
                 continue
-            mode = item.stat().st_mode
-            executable = bool(mode & stat.S_IXUSR) and item.suffix.lower() in {".sh", ".py", ".mjs", ".js"}
+            # Scripts ship executable even when a checkout or ZIP lost the mode bit.
+            executable = item.suffix.lower() in {".sh", ".py", ".mjs", ".js"}
             if self.copy_file(item, dest_dir / rel, owner, executable=executable):
                 changed += 1
         return changed

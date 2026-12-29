@@ -91,7 +91,7 @@ class AutoUpdateTest(unittest.TestCase):
         self.assertEqual((self.install / "VERSION").read_text(encoding="utf-8"), "new-version\n")
         marker = self.home / "update-install-ran.txt"
         self.assertTrue(marker.exists())
-        self.assertEqual(marker.read_text(encoding="utf-8"), f"install --clients freebuff --brain markdown|{self.home}|{self.home}")
+        self.assertEqual(marker.read_text(encoding="utf-8"), f"install --clients freebuff --brain markdown --profile-root {self.home}|{self.home}|{self.home}")
         self.assertEqual(keep.read_text(encoding="utf-8"), "my notes")
         state = json.loads((self.state / "autoupdate.json").read_text(encoding="utf-8"))
         self.assertEqual(state["applied"], "newsha1234567890")
@@ -149,10 +149,12 @@ class AutoUpdateTest(unittest.TestCase):
         self.assertNotEqual(state.get("applied"), "newsha1234567890")
         self.assertIn("failed", state.get("last_error", ""))
 
-    def test_run_errors_do_not_raise_in_quiet_mode(self):
+    def test_missing_install_dir_returns_error(self):
         args = self.args()
         args.install_dir = str(self.root / "missing")
-        self.assertEqual(yap_autoupdate.run(args, self.home), 0)
+        self.assertEqual(yap_autoupdate.run(args, self.home), 1)
+        state = json.loads((self.state / "autoupdate.json").read_text(encoding="utf-8"))
+        self.assertEqual(state.get("last_error"), "install folder missing")
 
     def test_offline_check_keeps_old_version_and_records_error(self):
         with patch.dict("os.environ", {"YAP_UPDATE_API": (self.root / "offline.json").as_uri()}):

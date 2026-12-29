@@ -112,13 +112,19 @@ def _enable_vt() -> None:
         pass
 
 
+def _prefer_utf8() -> None:
+    """Use UTF-8 output when the stream allows it (redirected Windows stdout is cp1252)."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
+
+
 def _enter_screen() -> None:
     _enable_vt()
-    if hasattr(sys.stdout, "reconfigure"):
-        try:
-            sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-        except Exception:
-            pass
+    _prefer_utf8()
     sys.stdout.write("\x1b[?1049h\x1b[?25l\x1b[2J")
     sys.stdout.flush()
 
@@ -607,6 +613,7 @@ def render_frame(state: dict[str, Any], cols: int, rows: int) -> list[str]:
 
 
 def _draw(state: dict[str, Any]) -> None:
+    _prefer_utf8()
     size = shutil.get_terminal_size((100, 30))
     frame = render_frame(state, size.columns, size.lines)
     sys.stdout.write("\x1b[2J\x1b[H" + "\r\n".join(frame) + "\x1b[0m")
@@ -722,6 +729,7 @@ def _worker(
 
 
 def _run_install(state: dict[str, Any]) -> None:
+    _prefer_utf8()
     out: "queue.Queue[tuple[str, Any]]" = queue.Queue()
     selected = [c for c in yap_setup.CLIENT_ORDER if c in state["selected"]]
     worker = threading.Thread(

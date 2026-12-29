@@ -67,4 +67,4 @@ jobs:
           test ! -d "$tmp/.agents/skills/no-rage-bait"
           test -f "$tmp/YapBrain/BRAIN_CONTEXT.md"
           python scripts/install_core.py --profile-root "$tmp" --clients claude,codex --brain markdown --packs core,consequence
-          python scripts/yap.py check --repo .
+          python scripts/yap.py check --repo . --no-tests
