@@ -16,4 +16,4 @@ Yap is an independent open-source project and is **not affiliated with, endorsed
 
 ## Original Content Note
 
-Portable skills under `core/skills/` are original, sanitized rewrites of common agent-engineering patterns (planning, verification, debugging, code review, brief writing, design direction, motion graphics, copy hygiene, and rights-safe sourcing). No third-party skill text with unknown provenance is bundled.
+Portable skills under `skills/` are original, sanitized rewrites of common agent-engineering patterns (planning, verification, debugging, code review, brief writing, design direction, motion graphics, copy hygiene, and rights-safe sourcing). No third-party skill text with unknown provenance is bundled.

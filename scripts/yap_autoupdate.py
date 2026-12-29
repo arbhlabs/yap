@@ -25,7 +25,7 @@ import zipfile
 from typing import Any
 
 DEFAULT_REPO = "arbhlabs/yap"
-DEFAULT_BRANCH = "ubuntu"
+DEFAULT_BRANCH = "main"
 DEFAULT_INTERVAL = 300
 MAX_ARCHIVE_BYTES = 80 * 1024 * 1024
 MAX_EXTRACTED_BYTES = 250 * 1024 * 1024
@@ -35,12 +35,19 @@ TOOLS_BRAIN = "markdown"
 
 
 def _default_install_dir() -> pathlib.Path:
+    override = os.environ.get("YAP_INSTALL_DIR")
+    if override:
+        return pathlib.Path(override).expanduser()
+    if os.name == "nt" and os.environ.get("LOCALAPPDATA"):
+        return pathlib.Path(os.environ["LOCALAPPDATA"]) / "Yap" / "app"
     xdg = os.environ.get("XDG_DATA_HOME")
     base = pathlib.Path(xdg).expanduser() if xdg else pathlib.Path.home() / ".local" / "share"
     return base / "yap" / "app"
 
 
 def _default_state_dir() -> pathlib.Path:
+    if os.name == "nt" and os.environ.get("LOCALAPPDATA"):
+        return pathlib.Path(os.environ["LOCALAPPDATA"]) / "Yap" / "state"
     xdg = os.environ.get("XDG_STATE_HOME")
     base = pathlib.Path(xdg).expanduser() if xdg else pathlib.Path.home() / ".local" / "state"
     return base / "yap"
@@ -114,7 +121,8 @@ def _archive_url(repo: str, branch: str) -> str:
     override = os.environ.get("YAP_UPDATE_ARCHIVE")
     if override:
         return override
-    return f"https://github.com/{repo}/archive/refs/heads/{urllib.parse.quote(branch, safe='')}.zip"
+    kind = "tags" if branch[:1] == "v" and branch[1:2].isdigit() else "heads"
+    return f"https://github.com/{repo}/archive/refs/{kind}/{urllib.parse.quote(branch, safe='')}.zip"
 
 
 def fetch_latest_sha(repo: str, branch: str, timeout: float = 15.0) -> str:
@@ -211,9 +219,20 @@ def apply_update(
     env = os.environ.copy()
     env["HOME"] = str(home)
     yap_py = install_dir / "scripts" / "yap.py"
+    # Keep the clients and Brain mode this machine already uses; fall back to the Ubuntu defaults.
+    clients, brain = TOOLS_CLIENTS, TOOLS_BRAIN
+    try:
+        latest = json.loads((home / ".yap" / "latest.json").read_text(encoding="utf-8"))
+        saved_clients = latest.get("clients")
+        if isinstance(saved_clients, list) and saved_clients:
+            clients = ",".join(str(c) for c in saved_clients)
+        if latest.get("brain_mode") in {"obsidian", "markdown", "none"}:
+            brain = latest["brain_mode"]
+    except (OSError, ValueError, TypeError):
+        pass
     try:
         result = subprocess.run(
-            [python_exe, str(yap_py), "install", "--clients", TOOLS_CLIENTS, "--brain", TOOLS_BRAIN],
+            [python_exe, str(yap_py), "install", "--clients", clients, "--brain", brain],
             cwd=str(home),
             env=env,
             capture_output=True,
@@ -316,7 +335,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--quiet", action="store_true", help="Show nothing.")
     parser.add_argument("--init", action="store_true", help="Record the installed commit without downloading.")
     parser.add_argument("--force", action="store_true", help="Check now, ignoring the interval.")
-    parser.add_argument("--branch", default=None, help="GitHub branch (default: saved branch or ubuntu).")
+    parser.add_argument("--branch", default=None, help="GitHub branch or tag (default: saved ref or main).")
     parser.add_argument("--repo", default=None, help="GitHub owner/repo.")
     parser.add_argument("--install-dir", default=None, help="Yap app folder.")
     parser.add_argument("--state-dir", default=None, help="Update state folder.")

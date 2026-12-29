@@ -172,7 +172,7 @@ class TestMemoryAndOnboarding(unittest.TestCase):
             self.assertIsNotNone(found)
             self.assertEqual(found["label"], "Bitwarden")
             plan = yap_setup.build_plan(["codex"], "markdown", home)
-            self.assertEqual(plan["version"], "1.2.0")
+            self.assertEqual(plan["version"], "1.3.0")
             self.assertEqual(plan["options"]["password_manager"], "Bitwarden")
             self.assertFalse(plan["options"]["obsidian_installed"])
 

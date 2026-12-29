@@ -15,7 +15,7 @@ Yap sets up an AI coding agent you can talk to — **Codex**, **Claude Code**, o
 It asks your name and your work once, so the agent **remembers you**. It sets up your Brain folder, shared skills, safe rules and checkpoints, helps you sign in, and then you just start talking.
 No coding, no config files, no setup skills needed.
 
-> **New in v1.2.0:** a one-line installer for Ubuntu/Linux and macOS, Freebuff setup on Linux, and this README with videos. See the [changelog](CHANGELOG.md).
+> **New in v1.3.0:** Yap is now a skill-pack monorepo. Every skill lives in `skills/` with a version manifest and validated packs (`core`, `consequence`, `intuitivity`, `no-rage-bait`). One command installs all skills or only the packs you pick. New: `yap sync` (validate, commit, rebase, push your workflow clone), `yap update`, `yap check`, a post-commit auto-sync hook, and auto-update from `main`. See the [changelog](CHANGELOG.md).
 
 ---
 
@@ -27,7 +27,7 @@ For a new Ubuntu computer. You do **not** need to clone anything, and you need *
 2. Copy this whole line, paste it into the terminal, and press **Enter**:
 
 ```bash
-bash -c 'f=$(mktemp); trap "rm -f \"$f\"" EXIT; (curl -fsSL https://raw.githubusercontent.com/arbhlabs/yap/ubuntu/ubuntu.sh -o "$f" || wget -qO "$f" https://raw.githubusercontent.com/arbhlabs/yap/ubuntu/ubuntu.sh) || { echo "Could not download Yap. Check your internet connection."; exit 1; }; bash "$f"'
+bash -c 'f=$(mktemp); trap "rm -f \"$f\"" EXIT; (curl -fsSL https://raw.githubusercontent.com/arbhlabs/yap/main/ubuntu.sh -o "$f" || wget -qO "$f" https://raw.githubusercontent.com/arbhlabs/yap/main/ubuntu.sh) || { echo "Could not download Yap. Check your internet connection."; exit 1; }; bash "$f"'
 ```
 
 3. If Ubuntu asks for your password, type it and press **Enter**. The installer uses it only to add missing tools (Python, Node.js, git, or curl).
@@ -209,7 +209,7 @@ Yap ticks **Codex** and **Claude Code** by default on a fresh machine. Untick th
 
 - **The agent app itself** — installs Codex, Claude Code, and/or Freebuff with npm, installing Node.js when needed.
 - **A shared rulebook** — every agent gets the same short rules: read your Brain before its first reply, stay concise, check its own work, never store secrets, and stop instead of retrying a failing approach forever.
-- **13 reusable skills** — planning, debugging, code review, design, verification, checkpoints and more. Agents load only the skill a task needs.
+- **16 reusable skills in 4 packs** — the 13 core workflow skills (planning, debugging, code review, design, verification, checkpoints and more) plus three packs you can add with one flag: **Consequence** (ship gate, points, ledger), **Intuitivity** (controls that work without thinking) and **No Rage Bait** (pre-send checklist, lint and hook). Agents load only the skill a task needs.
 - **A Brain folder** — a plain folder of notes (`YapBrain`, or `YapVault` if you use Obsidian). Yap fills in `Rules/About me.md` during setup. Your agent reads the Brain on the first message of every chat, before it replies, so your projects, rules and decisions carry over without being told.
 - **Obsidian, ready to open** — on Windows, if you pick the Obsidian option, Yap installs Obsidian when missing, creates `YapVault`, and adds it to Obsidian's vault list. On Linux/macOS, Yap creates `YapVault` and registers it when Obsidian is installed, or you can use a simple Markdown Brain.
 - **Password help (optional)** — Yap never saves passwords in the Brain. If you keep the Password helper on, Yap uses your existing password manager (Bitwarden, 1Password or KeePassXC) or installs free **Bitwarden** when it can, and writes safe password steps to `Playbooks/Passwords.md`.
@@ -220,6 +220,19 @@ Yap ticks **Codex** and **Claude Code** by default on a fresh machine. Untick th
 Every change is backed up first. Yap never deletes unrelated files, and uninstalling keeps your Brain folder.
 
 ---
+
+## Skills and packs
+
+Every skill is a folder under `skills/` with a `SKILL.md` and, where needed, its own templates, scripts or hooks. `skills-manifest.json` pins each skill's version and pack; `packs/skill-packs.json` maps packs to skills. `scripts/validate_skills.py` checks all of it in CI and before every sync.
+
+| Pack | Skills | What it gives you |
+|---|---|---|
+| `core` | 13 workflow skills | Checkpoints, plans, debugging, code review, design, verification, clean copy, sourcing, captions |
+| `consequence` | `skills/consequences` | Ship gate plus runner and checklist, points and consequence ladder, Brain/Obsidian ledger integration |
+| `intuitivity` | `skills/intuitivity` | Safe, musical controls at every edge; one button, one meaning; every controller a peer |
+| `no-rage-bait` | `skills/no-rage-bait` | Pre-send checklist, `lint-reply.mjs` and a Claude Code Stop hook |
+
+`--packs all` (the default) installs all 16 skills. `--packs core` installs only the core 13. Any comma list works, for example `--packs core,consequence,no-rage-bait`.
 
 ## When the agent gets stuck
 
@@ -246,7 +259,9 @@ Yap also gives the agent a rule for this, and a copy of these steps lives in you
 | Check that everything works | Type `yap doctor` |
 | Change what the agent knows about you | Open `YapBrain` (or `YapVault`) → `Rules/About me.md` |
 | Open your Brain folder | Type `yap`, pick **Open my Brain folder** (or **Open my Brain in Obsidian**) |
-| Update Yap and your agents | Yap updates by itself when you open a terminal. To force an update, run `yap-update-check --force` |
+| Update Yap and your agents | Yap updates by itself when you open a terminal. To check now, run `yap update` (on Linux/macOS also `yap-update-check --force`) |
+| Save and push edits to your Yap clone | Run `yap sync` (or install the post-commit hook once with `yap sync --install-hook`) |
+| Check skills, privacy and tests | Run `yap check` |
 | Remove Yap (keeps your Brain) | Type `yap uninstall` |
 
 ---
@@ -286,7 +301,23 @@ python scripts/install_core.py --uninstall
 python scripts/install_core.py --rollback "$HOME/.yap/manifests/<timestamp>.json"
 ```
 
-`scripts/install_core.py` accepts `--dry-run`, `--profile-root`, `--brain obsidian|markdown|none`, `--clients auto|codex,claude,freebuff,copilot,antigravity`, `--private-skills <path>`, `--no-hooks`, `--uninstall`, `--rollback <manifest>`, and `--json`.
+`scripts/install_core.py` accepts `--dry-run`, `--profile-root`, `--brain obsidian|markdown|none`, `--clients auto|codex,claude,freebuff,copilot,antigravity`, `--packs all|core|consequence|intuitivity|no-rage-bait` (comma-separated packs allowed; default `all`), `--private-skills <path>`, `--no-hooks`, `--uninstall`, `--rollback <manifest>`, and `--json`. Skill folders are copied whole, so templates, scripts and hooks ship with their skill.
+
+```bash
+# Validate the manifest, packs and every SKILL.md
+python scripts/validate_skills.py
+python scripts/validate_skills.py --list
+
+# Install only the core workflow skills plus Consequence
+python scripts/yap.py install --clients claude,codex --brain markdown --packs core,consequence
+
+# Sync your workflow clone: validate -> commit -> pull --rebase -> push
+python scripts/yap.py sync                 # full gate (skills, privacy, tests)
+python scripts/yap.py sync --dry-run
+python scripts/yap.py sync --install-hook  # push automatically after every commit in this clone
+python scripts/yap.py check                # validation gate only
+python scripts/yap.py update               # check GitHub now and install the latest Yap
+```
 
 `scripts/yap_setup.py` plans and installs the agent apps (`@openai/codex`, `@anthropic-ai/claude-code`, `freebuff`) with `npm install -g`, using winget on Windows, or apt-get/dnf/pacman/zypper/brew on Linux and macOS, when Node.js is missing. `yap plan --json` prints the plan without touching anything.
 
@@ -311,15 +342,20 @@ yap/
   yap.ps1                  `yap` launcher for a local Windows clone
   scripts/
     yap_tui.py             Terminal GUI (stdlib only): agents -> options -> about you -> install -> done
-    yap.py                 `yap` command: menu, talk, signin, doctor, install, plan
-    yap_autoupdate.py      Quiet background updater from the selected GitHub branch
+    yap.py                 `yap` command: menu, talk, signin, doctor, install, plan, update, sync, check
+    yap_sync.py            Safe sync helper: validation gate, commit, rebase, push, post-commit hook, sign-in task
+    validate_skills.py     Manifest, pack and SKILL.md frontmatter validator
+    yap_autoupdate.py      Quiet background updater from GitHub (main by default; tags work too)
     yap_setup.py           Agent app installs, sign-in checks, Obsidian/Bitwarden detection, streaming commands
     yap_onboard.py         Writes Rules/About me.md, updates BRAIN_CONTEXT.md, registers the Obsidian vault
     install_core.py        Transactional installer, rollback, uninstall
     checkpoint.py          Portable checkpoint save / restore-once CLI
     doctor.py              Health check (human + JSON)
-    sanitize_report.py     Strict privacy and credential scanner
-  core/                    Rules (with Brain path), 13 skills, Brain templates (About me, Passwords, when-stuck), checkpoint engine
+    sanitize_report.py     Strict privacy and credential scanner (git-aware: skips gitignored local files)
+  skills/                  Every skill as a self-contained folder with SKILL.md and its templates, scripts or hooks
+  packs/skill-packs.json   Pack registry: core (default), consequence, intuitivity, no-rage-bait
+  skills-manifest.json     Version manifest for all skills (validated against SKILL.md frontmatter and VERSION)
+  core/                    Rules (with Brain path), Brain templates (About me, Passwords, when-stuck), checkpoint engine
   adapters/                Per-client metadata and hook bridges
   tests/                   Unit tests (install, rollback, uninstall, checkpoint, TUI, setup)
   demo/                    Original v0.1.0 launch reel assets (historical, under the old name)
@@ -330,9 +366,11 @@ yap/
 
 ```bash
 python -m unittest discover -s tests -v
+python scripts/validate_skills.py
 python scripts/sanitize_report.py --repo . --strict
 python scripts/install_core.py --dry-run --profile-root ./tmp-profile --clients codex,claude,freebuff --brain markdown
 bash -n bootstrap.sh
+bash -n ubuntu.sh
 ```
 
 For a manual end-to-end check on a clean Windows VM or fresh profile (UAC, winget installs, every menu screen, sign-in, Win+H, first-message memory), follow the [Fresh Windows Test Plan](docs/fresh-windows-test-plan.md).

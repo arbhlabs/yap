@@ -3,6 +3,27 @@
 All notable changes to Yap will be documented in this file.
 Yap is the new name of the project previously published as **Agent Stack**.
 
+## [1.3.0] - 2026-12-29
+
+### Added
+- **Skill-pack monorepo.** Every skill is a self-contained folder under `skills/` (moved from `core/skills/`). Folders ship whole, including templates, scripts and hooks. `packs/skill-packs.json` maps packs to skills, and `skills-manifest.json` pins every skill's version and pack.
+- **Three new skill packs:** `consequence` (`skills/consequences`: ship gate, points, ladder, ledger and Brain/Obsidian integration, with `gate.sh`, `CHECKLIST.md` and `Scoreboard.md` templates), `intuitivity` (`skills/intuitivity`, all five reference files) and `no-rage-bait` (`skills/no-rage-bait`, with `lint-reply.mjs`, the Claude Code Stop hook and the `TRIGGERS.md` template).
+- **`scripts/validate_skills.py`.** Checks `VERSION`, the manifest, pack membership, every folder, and `SKILL.md` frontmatter (`name`, `description`, `version`). Use `--list` to print the catalog.
+- **`yap sync`.** Validation gate first (`validate_skills`, strict sanitizer, unit tests), then commit pending edits, `pull --rebase` (aborts cleanly on conflict), and push. Refuses sensitive files (`.env`, keys, vault notes, checkpoints, private skills). Flags: `--dry-run`, `--no-pull`, `--no-push`, `--no-tests`, `-m`, `--repo`, `--quiet`.
+- **Auto-sync hooks.** `yap sync --install-hook` adds a `post-commit` hook that syncs after every commit in a clone (with a re-entry guard and no-op when offline); `yap sync --install-task` registers a Windows sign-in task; `yap sync --uninstall-hook` removes the hook.
+- **`yap update` and `yap check`.** `yap update` checks GitHub now and applies the update; `yap check` runs the validation gate only.
+
+### Changed
+- `install_core.py --packs` selects packs: `all` (default), `core`, `consequence`, `intuitivity`, `no-rage-bait`, or a comma list. Executable bits on templates and scripts are kept.
+- Quiet auto-update now follows `main` by default (was `ubuntu`). Version tags work as refs. After an update, Yap refreshes rules with the clients and Brain mode saved in `~/.yap/latest.json`. On Windows it uses `%LOCALAPPDATA%\Yap\app` and `%LOCALAPPDATA%\Yap\state`.
+- `ubuntu.sh` and the README Ubuntu one-liner use `main`.
+- `sanitize_report.py` scans the files a commit could contain (tracked plus untracked, never gitignored), so local gitignored files do not break strict checks.
+- Every `SKILL.md` now has `version` frontmatter. Version references updated to 1.3.0.
+
+### Fixed
+- Hooks, scripts and templates inside a skill are installed; before, only `SKILL.md` was copied.
+- Strict privacy scan no longer reports gitignored local files.
+
 ## [1.2.0] - 2026-12-26
 
 ### Added

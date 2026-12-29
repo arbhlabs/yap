@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "packs": {
+    "core": {
+      "title": "Core workflow",
+      "description": "Planning, verification, debugging, review, design, sourcing and clean copy rules that ship with every Yap install.",
+      "skills": [
+        "checkpoint-resume",
+        "clean-copy",
+        "code-review-guard",
+        "concise-plan",
+        "design-direction",
+        "model-usage-truth",
+        "motion-design",
+        "safe-sourcing",
+        "scope-and-brief",
+        "short-video-captions",
+        "systematic-debug",
+        "verify-before-done",
+        "visual-qa-check"
+      ]
+    },
+    "consequence": {
+      "title": "Consequence",
+      "description": "Prove the deliverable with a ship gate, score agent work with points and a consequence ladder, and keep the ledger in Yap's Brain or in Consequences Brain. Includes the gate runner and checklist templates.",
+      "skills": [
+        "consequences"
+      ]
+    },
+    "intuitivity": {
+      "title": "Intuitivity",
+      "description": "The law for controls people drive without looking: safe and musical at every edge, one button one meaning, every controller a peer.",
+      "skills": [
+        "intuitivity"
+      ]
+    },
+    "no-rage-bait": {
+      "title": "No Rage Bait",
+      "description": "Pre-send checklist, lint and Claude Code Stop hook for the agent behaviours that make people feel ignored or gaslit.",
+      "skills": [
+        "no-rage-bait"
+      ]
+    }
+  }
+}

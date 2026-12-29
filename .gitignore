@@ -24,11 +24,27 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Local private skills or checkpoints (never committed)
+# Secrets and private data (never commit)
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*.pfx
+*.kdbx
+id_rsa*
+id_ed25519*
+secrets/
+*.secret
+.obsidian/
+
+# Local private skills, Brain notes or checkpoints (never committed)
 private-skills/
 checkpoints/
 .yap-local/
 tmp-profile/
+YapBrain/
+YapVault/
 
 # Local project instruction files generated per machine
 /AGENTS.md

@@ -14,6 +14,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Validate skills, packs and manifest
+        run: python scripts/validate_skills.py
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
       - name: Run strict privacy sanitizer
@@ -31,8 +33,38 @@ jobs:
           python scripts/yap.py plan --clients codex,claude --brain markdown --home $tmp --json | Out-Null
           python scripts/install_core.py --dry-run --profile-root $tmp --clients claude,codex,freebuff,copilot,antigravity --brain markdown
           python scripts/install_core.py --profile-root $tmp --clients claude,codex,freebuff,copilot,antigravity --brain markdown
+          if (-not (Test-Path "$tmp\.agents\skills\consequences\templates\gate.sh")) { throw "consequence template missing" }
+          if (-not (Test-Path "$tmp\.agents\skills\no-rage-bait\scripts\lint-reply.mjs")) { throw "no-rage-bait lint missing" }
+          if (-not (Test-Path "$tmp\.claude\skills\intuitivity\input.md")) { throw "intuitivity reference missing" }
           python scripts/doctor.py --profile-root $tmp --json
           python scripts/install_core.py --profile-root $tmp --clients claude,codex,freebuff,copilot,antigravity --brain markdown
           python scripts/install_core.py --profile-root $tmp --uninstall
       - name: Bootstrap dry-run
         run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\bootstrap.ps1 -DryRun -NoElevate -NoPause
+
+  verify-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate skills and privacy
+        run: |
+          python scripts/validate_skills.py
+          python scripts/sanitize_report.py --repo . --strict
+      - name: Check shell scripts parse
+        run: |
+          bash -n bootstrap.sh
+          bash -n ubuntu.sh
+      - name: Smoke install with packs (Linux)
+        run: |
+          tmp="$(mktemp -d)"
+          python scripts/install_core.py --profile-root "$tmp" --clients claude,codex --brain markdown --packs core,consequence
+          test -f "$tmp/.claude/skills/consequences/templates/gate.sh"
+          test -x "$tmp/.claude/skills/consequences/templates/gate.sh"
+          test -f "$tmp/.agents/skills/checkpoint-resume/SKILL.md"
+          test ! -d "$tmp/.agents/skills/no-rage-bait"
+          test -f "$tmp/YapBrain/BRAIN_CONTEXT.md"
+          python scripts/install_core.py --profile-root "$tmp" --clients claude,codex --brain markdown --packs core,consequence
+          python scripts/yap.py check --repo .

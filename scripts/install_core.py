@@ -14,6 +14,7 @@ import json
 import os
 import pathlib
 import shutil
+import stat
 import sys
 from typing import Any
 
@@ -23,7 +24,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from core import checkpoint_engine  # noqa: E402
 
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 MARKER_START = "<!-- YAP:START -->"
 MARKER_END = "<!-- YAP:END -->"
 # Markers written by the earlier "Agent Stack" name. Install cleans them up so
@@ -144,7 +145,7 @@ class Transaction:
         self.backed_up: list[str] = []
         self.created_dirs: list[str] = []
 
-    def _record_and_write(self, target: pathlib.Path, content: str, owner: str) -> bool:
+    def _record_and_write(self, target: pathlib.Path, content: str, owner: str, *, executable: bool = False) -> bool:
         target = target.resolve()
         existed = target.exists()
         old_hash = sha256_file(target) if existed else None
@@ -171,17 +172,33 @@ class Transaction:
                 entry["backup"] = str(bkp)
                 self.backed_up.append(str(target))
             checkpoint_engine.atomic_write(target, content)
+            if executable:
+                target.chmod(target.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
         elif existed:
             self.backed_up.append(str(target))
 
         self.changes.append(entry)
         return True
 
-    def write_text(self, target: pathlib.Path, content: str, owner: str) -> bool:
-        return self._record_and_write(target, content, owner)
+    def write_text(self, target: pathlib.Path, content: str, owner: str, *, executable: bool = False) -> bool:
+        return self._record_and_write(target, content, owner, executable=executable)
 
-    def copy_file(self, src: pathlib.Path, dest: pathlib.Path, owner: str) -> bool:
-        return self._record_and_write(dest, src.read_text(encoding="utf-8"), owner)
+    def copy_file(self, src: pathlib.Path, dest: pathlib.Path, owner: str, *, executable: bool = False) -> bool:
+        return self._record_and_write(dest, src.read_text(encoding="utf-8"), owner, executable=executable)
+
+    def copy_tree(self, src_dir: pathlib.Path, dest_dir: pathlib.Path, owner: str) -> int:
+        """Copy every file in a skill folder, keeping executable bits. Returns changed file count."""
+        changed = 0
+        skip_dirs = {"__pycache__", ".git", "node_modules"}
+        for item in sorted(p for p in src_dir.rglob("*") if p.is_file()):
+            rel = item.relative_to(src_dir)
+            if any(part in skip_dirs for part in rel.parts) or item.suffix in {".pyc", ".pyo"}:
+                continue
+            mode = item.stat().st_mode
+            executable = bool(mode & stat.S_IXUSR) and item.suffix.lower() in {".sh", ".py", ".mjs", ".js"}
+            if self.copy_file(item, dest_dir / rel, owner, executable=executable):
+                changed += 1
+        return changed
 
     def save_manifest(self, clients: list[str], brain_mode: str, brain_path: pathlib.Path | None) -> pathlib.Path | None:
         if self.dry_run:
@@ -217,20 +234,60 @@ class Transaction:
         return self.manifest_path
 
 
-def _install_skills(tx: Transaction, dest_dir: pathlib.Path, private_skills: pathlib.Path | None, owner: str) -> int:
+def skill_dirs_for_packs(packs_spec: str = "all") -> list[pathlib.Path]:
+    """Return the skill folders selected by a pack spec (all, core, or comma-separated pack names)."""
+    skills_root = REPO_ROOT / "skills"
+    if not skills_root.is_dir():
+        return []
+    by_name = {p.name: p for p in skills_root.iterdir() if p.is_dir() and (p / "SKILL.md").exists()}
+    spec = (packs_spec or "all").strip().lower()
+    names: list[str] = []
+    if spec in ("", "all"):
+        manifest_path = REPO_ROOT / "skills-manifest.json"
+        if manifest_path.exists():
+            try:
+                manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                names = [str(s.get("name")) for s in manifest.get("skills", []) if str(s.get("name")) in by_name]
+            except (ValueError, TypeError, AttributeError):
+                names = []
+        if not names:
+            names = sorted(by_name)
+    else:
+        packs_path = REPO_ROOT / "packs" / "skill-packs.json"
+        try:
+            packs = json.loads(packs_path.read_text(encoding="utf-8")).get("packs", {})
+        except (OSError, ValueError) as exc:
+            raise ValueError(f"Could not read skill packs: {exc}") from exc
+        if not isinstance(packs, dict):
+            raise ValueError("packs/skill-packs.json has no packs object")
+        available = ", ".join(sorted(packs))
+        for raw in spec.split(","):
+            pack = raw.strip()
+            if not pack:
+                continue
+            if pack not in packs:
+                raise ValueError(f"Unknown pack '{pack}'. Choose from: all, {available}")
+            for name in packs[pack].get("skills", []):
+                if name not in names and name in by_name:
+                    names.append(str(name))
+    return [by_name[n] for n in names]
+
+
+def _install_skills(
+    tx: Transaction,
+    dest_dir: pathlib.Path,
+    private_skills: pathlib.Path | None,
+    owner: str,
+    packs: str = "all",
+) -> int:
     count = 0
-    src_root = REPO_ROOT / "core" / "skills"
-    if src_root.exists():
-        for skill_dir in sorted(p for p in src_root.iterdir() if p.is_dir()):
-            skill_md = skill_dir / "SKILL.md"
-            if skill_md.exists():
-                if tx.copy_file(skill_md, dest_dir / skill_dir.name / "SKILL.md", owner):
-                    count += 1
+    for skill_dir in skill_dirs_for_packs(packs):
+        if tx.copy_tree(skill_dir, dest_dir / skill_dir.name, owner) > 0:
+            count += 1
     if private_skills and private_skills.exists() and private_skills.is_dir():
         for skill_dir in sorted(p for p in private_skills.iterdir() if p.is_dir()):
-            skill_md = skill_dir / "SKILL.md"
-            if skill_md.exists():
-                if tx.copy_file(skill_md, dest_dir / skill_dir.name / "SKILL.md", f"{owner}:private"):
+            if (skill_dir / "SKILL.md").exists():
+                if tx.copy_tree(skill_dir, dest_dir / skill_dir.name, f"{owner}:private") > 0:
                     count += 1
     return count
 
@@ -296,11 +353,12 @@ def install_client(
     hooks: bool,
     private_skills: pathlib.Path | None,
     brain_path: pathlib.Path | None = None,
+    packs: str = "all",
 ) -> dict[str, Any]:
     changed = False
     if client == "claude":
         changed |= _install_rules(tx, home / ".claude" / "CLAUDE.md", "claude:rules", brain_path=brain_path)
-        changed |= _install_skills(tx, home / ".claude" / "skills", private_skills, "claude:skill") > 0
+        changed |= _install_skills(tx, home / ".claude" / "skills", private_skills, "claude:skill", packs) > 0
         if hooks:
             settings_path = home / ".claude" / "settings.json"
             data = load_json_safe(settings_path)
@@ -318,14 +376,14 @@ def install_client(
 
     if client == "codex":
         changed |= _install_rules(tx, home / ".codex" / "AGENTS.md", "codex:rules", brain_path=brain_path)
-        changed |= _install_skills(tx, home / ".agents" / "skills", private_skills, "codex:skill") > 0
+        changed |= _install_skills(tx, home / ".agents" / "skills", private_skills, "codex:skill", packs) > 0
         return {"client": client, "changed": changed, "status": "ok"}
 
     if client == "freebuff":
         changed |= _install_rules(
             tx, home / ".AGENTS.md", "freebuff:rules", addendum="FREEBUFF_ADDENDUM.md", brain_path=brain_path
         )
-        changed |= _install_skills(tx, home / ".agents" / "skills", private_skills, "freebuff:skill") > 0
+        changed |= _install_skills(tx, home / ".agents" / "skills", private_skills, "freebuff:skill", packs) > 0
         return {
             "client": client,
             "changed": changed,
@@ -349,7 +407,7 @@ def install_client(
         skills_path = home / ".gemini" / "config" / "skills.json"
         skills_data = load_json_safe(skills_path)
         paths_list = list(skills_data.get("skillPaths") or [])
-        core_skills = str((REPO_ROOT / "core" / "skills").resolve())
+        core_skills = str((REPO_ROOT / "skills").resolve())
         if core_skills not in paths_list:
             paths_list.append(core_skills)
         if private_skills and private_skills.exists():
@@ -513,6 +571,7 @@ def run_install(args: argparse.Namespace) -> dict[str, Any]:
                     hooks=not args.no_hooks,
                     private_skills=private_skills,
                     brain_path=brain_path,
+                    packs=args.packs,
                 )
             )
         except Exception as exc:
@@ -548,6 +607,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--brain", choices=("obsidian", "markdown", "none"), default="markdown", help="Brain mode.")
     parser.add_argument("--clients", default="auto", help="auto or comma-separated list of clients.")
     parser.add_argument("--private-skills", default=None, help="Optional user-owned private skills directory.")
+    parser.add_argument(
+        "--packs",
+        default="all",
+        help="Skill packs to install: all (default), core, consequence, intuitivity, no-rage-bait (comma-separated).",
+    )
     parser.add_argument("--no-hooks", action="store_true", help="Skip installing lifecycle hooks.")
     parser.add_argument("--uninstall", action="store_true", help="Remove entries owned by Yap.")
     parser.add_argument("--rollback", default=None, help="Rollback from a specific manifest JSON path.")

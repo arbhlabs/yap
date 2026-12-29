@@ -2,7 +2,7 @@
 # Yap one-command installer for Ubuntu. No accounts, secrets or room codes.
 set -euo pipefail
 
-BRANCH="${YAP_UBUNTU_REF:-ubuntu}"
+BRANCH="${YAP_UBUNTU_REF:-main}"
 BASE="${YAP_RAW_BASE:-https://raw.githubusercontent.com/arbhlabs/yap/$BRANCH}"
 
 say() { printf '%s\n' "$*"; }

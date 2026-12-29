@@ -17,4 +17,4 @@ python scripts/sanitize_report.py --repo . --strict
 
 ## Skill Contributions
 
-Public skills in `core/skills/` must be generic, self-contained, and useful without any private account, device, or proprietary backend. Document any third-party inspiration or license in `THIRD_PARTY_NOTICES.md`.
+Public skills in `skills/` must be generic, self-contained, and useful without any private account, device, or proprietary backend. Each skill needs a `SKILL.md` with `name`, `description` and `version` frontmatter, an entry in `skills-manifest.json`, and a pack in `packs/skill-packs.json`. Run `python scripts/validate_skills.py` before you commit. Document any third-party inspiration or license in `THIRD_PARTY_NOTICES.md`.

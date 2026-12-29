@@ -1,6 +1,6 @@
 {
   "name": "yap",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": true,
   "description": "One command to set up an AI agent you can talk to - Codex, Claude Code, Freebuff, Copilot and Antigravity - with shared skills, Brain memory, checkpoints and guardrails.",
   "license": "MIT",
@@ -12,6 +12,8 @@
     "test": "python -m unittest discover -s tests -v",
     "sanitize": "python scripts/sanitize_report.py --repo . --strict",
     "doctor": "python scripts/doctor.py",
+    "validate": "python scripts/validate_skills.py",
+    "sync": "python scripts/yap_sync.py sync",
     "tui": "python scripts/yap_tui.py"
   },
   "keywords": [

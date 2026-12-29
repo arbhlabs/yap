@@ -5,9 +5,12 @@
     yap talk       open your agent and talk to it (Win+H); signs in first if needed
     yap signin     sign in to Codex or Claude Code in your browser
     yap doctor     check the installation
-    yap install    pass flags to the underlying installer
+    yap install    pass flags to the underlying installer (e.g. --packs core,consequence)
     yap uninstall  remove Yap-owned entries, keep the Brain
     yap plan       print the install plan as JSON (no changes)
+    yap update     check GitHub now and install the latest Yap
+    yap sync       validate, commit, rebase and push your workflow clone
+    yap check      run the validation gate (skills, privacy, tests)
 """
 
 from __future__ import annotations
@@ -105,6 +108,14 @@ def main(argv: list[str] | None = None) -> int:
     rest = argv[1:]
     if command in ("menu", "setup"):
         return _cmd_menu(rest)
+    if command == "update":
+        import yap_autoupdate
+
+        return yap_autoupdate.main(["--force"] + rest)
+    if command in ("sync", "check"):
+        import yap_sync
+
+        return yap_sync.main([command] + rest)
     if command == "lobby":
         from yap_lobby import open_lobby
         return open_lobby()

@@ -7,6 +7,7 @@ import argparse
 import json
 import pathlib
 import re
+import subprocess
 import sys
 
 SKIP_DIRS = {".git", "node_modules", "__pycache__", "out", "dist", "build", ".remotion"}
@@ -26,17 +27,42 @@ PATTERNS = [
 ]
 
 
+def iter_repo_files(root: pathlib.Path) -> list[pathlib.Path]:
+    """List the files a commit could contain: tracked plus untracked, never gitignored."""
+    try:
+        proc = subprocess.run(
+            ["git", "-C", str(root), "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+            capture_output=True,
+            timeout=30,
+            check=False,
+        )
+        if proc.returncode == 0:
+            files = []
+            for raw in proc.stdout.split(b"\0"):
+                if not raw:
+                    continue
+                candidate = root / raw.decode("utf-8", "surrogateescape")
+                if candidate.is_file() and candidate.resolve().is_relative_to(root):
+                    files.append(candidate)
+            return sorted(set(files))
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return sorted(p for p in root.rglob("*") if p.is_file())
+
+
 def scan_repo(root: pathlib.Path) -> list[dict[str, object]]:
     findings: list[dict[str, object]] = []
     root = root.resolve()
     this_file = pathlib.Path(__file__).resolve()
 
-    for path in sorted(root.rglob("*")):
-        if not path.is_file():
-            continue
+    for path in iter_repo_files(root):
         if path.resolve() == this_file:
             continue
-        if any(part in SKIP_DIRS for part in path.relative_to(root).parts):
+        try:
+            rel_parts = path.relative_to(root).parts
+        except ValueError:
+            continue
+        if any(part in SKIP_DIRS for part in rel_parts):
             continue
         if path.suffix.lower() in SKIP_EXTS:
             continue

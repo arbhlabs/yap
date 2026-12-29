@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "name": "yap-skills",
+  "version": "1.3.0",
+  "defaultPack": "all",
+  "packsFile": "packs/skill-packs.json",
+  "skills": [
+    {
+      "name": "checkpoint-resume",
+      "path": "skills/checkpoint-resume",
+      "version": "1.0.0",
+      "pack": "core"
+    },
+    {
+      "name": "clean-copy",
+      "path": "skills/clean-copy",
+      "version": "1.0.0",
+      "pack": "core"
+    },
+    {
+      "name": "code-review-guard",
+      "path": "skills/code-review-guard",
+      "version": "1.0.0",
+      "pack": "core"
+    },
+    {
+      "name": "concise-plan",
+      "path": "skills/concise-plan",
+      "version": "1.0.0",
+      "pack": "core"
+    },
+    {
+      "name": "design-direction",
+      "path": "skills/design-direction",
+      "version": "1.0.0",
+      "pack": "core"
+    },
+    {
+      "name": "model-usage-truth",
+      "path": "skills/model-usage-truth",
+      "version": "1.0.0",
+      "pack": "core"
+    },
+    {
+      "name": "motion-design",
+      "path": "skills/motion-design",
+      "version": "1.0.0",
+      "pack": "core"
+    },
+    {
+      "name": "safe-sourcing",
+      "path": "skills/safe-sourcing",
+      "version": "1.0.0",
+      "pack": "core"
+    },
+    {
+      "name": "scope-and-brief",
+      "path": "skills/scope-and-brief",
+      "version": "1.0.0",
+      "pack": "core"
+    },
+    {
+      "name": "short-video-captions",
+      "path": "skills/short-video-captions",
+      "version": "1.0.0",
+      "pack": "core"
+    },
+    {
+      "name": "systematic-debug",
+      "path": "skills/systematic-debug",
+      "version": "1.0.0",
+      "pack": "core"
+    },
+    {
+      "name": "verify-before-done",
+      "path": "skills/verify-before-done",
+      "version": "1.0.0",
+      "pack": "core"
+    },
+    {
+      "name": "visual-qa-check",
+      "path": "skills/visual-qa-check",
+      "version": "1.0.0",
+      "pack": "core"
+    },
+    {
+      "name": "consequences",
+      "path": "skills/consequences",
+      "version": "1.9.0",
+      "pack": "consequence"
+    },
+    {
+      "name": "intuitivity",
+      "path": "skills/intuitivity",
+      "version": "1.0.0",
+      "pack": "intuitivity"
+    },
+    {
+      "name": "no-rage-bait",
+      "path": "skills/no-rage-bait",
+      "version": "1.0.0",
+      "pack": "no-rage-bait"
+    }
+  ]
+}
