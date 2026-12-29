@@ -174,25 +174,25 @@ def main() -> int:
     vo = np.zeros(n, dtype=np.float64)
     vo[: min(len(vo_raw), n)] = vo_raw[: min(len(vo_raw), n)]
 
-    duck = build_phrase_duck(vo, tl["beats"], n, floor=0.22, ceil=0.56)
+    duck = build_phrase_duck(vo, tl["beats"], n, floor=0.40, ceil=0.72)
 
     # 1. Voice-only Instagram master
     fx = build_subtle_ui_ticks(n, tl["markers"], tl["fps"])
     pre_vo = OUT / "mix_pre_voice_only.wav"
     out_vo = OUT / "mix_final_voice_only.wav"
     write_wav_mono(pre_vo, vo * 0.96 + fx)
-    r_vo = loudnorm_two_pass(pre_vo, out_vo)
+    r_vo = loudnorm_two_pass(pre_vo, out_vo, target_i=-14.0, target_tp=-1.8)
     print(f"  voice_only: {r_vo}")
 
     # 2. Public original procedural bed master
     bed = build_procedural_bed(n, tl["markers"], tl["fps"])
     pre_pub = OUT / "mix_pre_public.wav"
     out_pub = OUT / "mix_final_public.wav"
-    write_wav_mono(pre_pub, vo * 0.96 + bed * duck * 0.65)
-    r_pub = loudnorm_two_pass(pre_pub, out_pub)
+    write_wav_mono(pre_pub, vo * 0.95 + bed * duck * 0.72)
+    r_pub = loudnorm_two_pass(pre_pub, out_pub, target_i=-14.0, target_tp=-1.8)
     print(f"  public:     {r_pub}")
 
-    # 3. Local-only Mr Popular preview master (exact 45.720090-77.299090 extract, NO reverse/retime/pitch)
+    # 3. Local-only Mr Popular preview master (exact 45.720090-77.299090 extract, clearly audible under VO)
     if mp3_path and mp3_path.exists():
         ext_wav = OUT / "mr_popular_extract.wav"
         subprocess.run(
@@ -218,16 +218,19 @@ def main() -> int:
         song_raw = read_wav_mono(ext_wav)
         song = np.zeros(n, dtype=np.float64)
         song[: min(len(song_raw), n)] = song_raw[: min(len(song_raw), n)]
-        # Tiny 12ms micro-fade on extract edges only to prevent DC click
+        # Normalize song extract RMS to match dialogue headroom cleanly
+        song_rms = float(np.sqrt(np.mean(song ** 2))) + 1e-9
+        song = song * (0.18 / song_rms)
         fi, fo = int(0.012 * SR), int(0.03 * SR)
         song[:fi] *= np.linspace(0.0, 1.0, fi)
         song[-fo:] *= np.linspace(1.0, 0.0, fo)
 
         pre_mp = OUT / "mix_pre_mr_popular.wav"
         out_mp = OUT / "mix_final_mr_popular.wav"
-        write_wav_mono(pre_mp, vo * 0.98 + song * duck * 0.42)
-        r_mp = loudnorm_two_pass(pre_mp, out_mp)
-        print(f"  mr_popular: {r_mp} (LOCAL PREVIEW ONLY)")
+        # Clearly audible music bed (~ -8 to -10 LU under voice during speech, stronger on pauses/tail)
+        write_wav_mono(pre_mp, vo * 0.92 + song * duck * 0.85)
+        r_mp = loudnorm_two_pass(pre_mp, out_mp, target_i=-14.0, target_tp=-1.8)
+        print(f"  mr_popular: {r_mp} (LOCAL PREVIEW ONLY, audible song mix)")
     else:
         print("  mr_popular: skipped (no external MP3 path supplied)")
 
