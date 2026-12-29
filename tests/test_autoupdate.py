@@ -37,9 +37,9 @@ class AutoUpdateTest(unittest.TestCase):
             self.zip,
             {
                 "yap-ubuntu/scripts/yap.py": (
-                    "import pathlib, sys\n"
+                    "import os, pathlib, sys\n"
                     "p = pathlib.Path.cwd() / 'update-install-ran.txt'\n"
-                    "p.write_text(' '.join(sys.argv[1:]), encoding='utf-8')\n"
+                    "p.write_text(' '.join(sys.argv[1:]) + '|' + os.environ.get('USERPROFILE', '') + '|' + os.environ.get('HOME', ''), encoding='utf-8')\n"
                     "raise SystemExit(0)\n"
                 ),
                 "yap-ubuntu/scripts/yap_tui.py": "pass\n",
@@ -91,7 +91,7 @@ class AutoUpdateTest(unittest.TestCase):
         self.assertEqual((self.install / "VERSION").read_text(encoding="utf-8"), "new-version\n")
         marker = self.home / "update-install-ran.txt"
         self.assertTrue(marker.exists())
-        self.assertEqual(marker.read_text(encoding="utf-8"), "install --clients freebuff --brain markdown")
+        self.assertEqual(marker.read_text(encoding="utf-8"), f"install --clients freebuff --brain markdown|{self.home}|{self.home}")
         self.assertEqual(keep.read_text(encoding="utf-8"), "my notes")
         state = json.loads((self.state / "autoupdate.json").read_text(encoding="utf-8"))
         self.assertEqual(state["applied"], "newsha1234567890")

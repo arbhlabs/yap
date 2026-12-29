@@ -511,7 +511,7 @@ def _done_body(state: dict[str, Any]) -> list[str]:
                 note = "  [a]sign-in opens in your browser[/]"
         lines.append(f"  {mark} {label}{note}")
     if report:
-        lines.append("  [g]✓[/] Rules, 13 skills and checkpoints")
+        lines.append("  [g]✓[/] Rules, 16 skills and checkpoints")
         if report.get("brain_path"):
             lines.append(f"  [g]✓[/] Brain folder → [a]{report['brain_path']}[/] [m](About me saved)[/]")
     manager = result.get("manager") or state.get("password_manager")

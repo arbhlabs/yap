@@ -21,7 +21,7 @@ In the menu:
   - **Passwords:** On installs free Bitwarden if you have no password manager, or uses your existing one (Bitwarden, 1Password, KeePassXC). Yap never saves passwords in the Brain.
   - **Voice tips:** shows the Win+H steps at the end.
 - **Step 3 — About you:** your name, what you do, and what you want help with. Yap writes this to `Rules/About me.md` and `BRAIN_CONTEXT.md` so every agent knows you. Any field can be left empty.
-- **Installing:** Yap installs the chosen agent apps (`npm install -g @openai/codex`, `npm install -g @anthropic-ai/claude-code`, `npm install -g freebuff`), Node.js (winget) and Obsidian (winget) when needed, then rules, 13 skills, Brain files and checkpoints.
+- **Installing:** Yap installs the chosen agent apps (`npm install -g @openai/codex`, `npm install -g @anthropic-ai/claude-code`, `npm install -g freebuff`), Node.js (winget) and Obsidian (winget) when needed, then rules, 16 skills, Brain files and checkpoints.
 - **Ready:** the screen shows which agents are signed in. Pick **Sign in and start Codex now**, **Sign in and start Claude Code now**, or **Start Freebuff now**. Codex and Claude Code open a browser for sign-in (Google, Microsoft or email). After sign-in the agent starts in the same window. Press **Win+H**, talk, and press **Enter** to send. On Linux/macOS, type your message and press Enter.
 
 ## One-line install (Ubuntu / Linux / macOS)
@@ -63,7 +63,7 @@ Requirements: Python 3.10+ and at least one supported client. Obsidian is option
 
 ```bash
 # macOS / Linux from a clone: the terminal menu
-tar -xzf yap-v1.3.0.zip && cd yap-1.3.0
+tar -xzf yap-v1.3.1.zip && cd yap-1.3.1
 ./bootstrap.sh --no-launch
 python3 scripts/yap_tui.py
 

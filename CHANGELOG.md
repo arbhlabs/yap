@@ -3,6 +3,12 @@
 All notable changes to Yap will be documented in this file.
 Yap is the new name of the project previously published as **Agent Stack**.
 
+## [1.3.1] - 2026-12-29
+
+### Fixed
+- Auto-update on Windows now sets `USERPROFILE` as well as `HOME` for the rule refresh, so an update targets the right home folder. Added a regression test.
+- Setup menu and docs say 16 skills (was 13).
+
 ## [1.3.0] - 2026-12-29
 
 ### Added

@@ -218,6 +218,7 @@ def apply_update(
 
     env = os.environ.copy()
     env["HOME"] = str(home)
+    env["USERPROFILE"] = str(home)  # Windows Path.home() reads USERPROFILE, not HOME
     yap_py = install_dir / "scripts" / "yap.py"
     # Keep the clients and Brain mode this machine already uses; fall back to the Ubuntu defaults.
     clients, brain = TOOLS_CLIENTS, TOOLS_BRAIN

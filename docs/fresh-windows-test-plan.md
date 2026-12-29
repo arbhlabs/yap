@@ -182,7 +182,7 @@ yap doctor --json
 - `node --version` prints `v22.x` (or a newer LTS).
 - `npm --version`, `python --version`, `codex --version`, `claude --version` each print a version and exit 0.
 - Every listed path prints `EXISTS`.
-- `yap version` prints `1.3.0` or higher.
+- `yap version` prints `1.3.1` or higher.
 - `yap doctor --json` has `"ok": true`, `"brain": {"ok": true, ...}`, and `"installed": true`.
 - In `%APPDATA%\obsidian\obsidian.json`, the `vaults` list contains `C:\Users\<user>\YapVault`.
 - `Rules\About me.md` contains `- Name: Mike` and `Mechanical engineer, medical devices`.
@@ -213,7 +213,7 @@ Look at the ready screen (`YAP  ·  ready`, `You're all set.`).
 
 **Pass criteria on the screen:**
 - `✓ Codex` and `✓ Claude Code` (with `sign-in opens in your browser` if not signed in yet).
-- `✓ Rules, 13 skills and checkpoints`.
+- `✓ Rules, 16 skills and checkpoints`.
 - `✓ Brain folder → C:\Users\<user>\YapVault (About me saved)`.
 - `✓ Password helper: Bitwarden (no passwords saved in Brain)`.
 - `Press Win+H in the agent window to talk. Press Enter to send.`
